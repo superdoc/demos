@@ -1,0 +1,123 @@
+:root { font-family: system-ui, sans-serif; color: #242424; background: #f5f5f5; }
+#editor { --sd-caret-color: #242424; }
+input, textarea, [contenteditable="true"] { caret-color: #242424; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { padding: 1rem; border-bottom: 1px solid #ddd; background: white; }
+h1 { font-size: 1.2rem; margin: 0 0 .5rem; }
+p { line-height: 1.5; }
+button, input { font: inherit; padding: .5rem .7rem; min-height: 44px; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; }
+label { display: grid; gap: .3rem; margin-bottom: .7rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+main.solo { display: block; }
+#editor { height: 76vh; overflow: auto; min-width: 0; }
+aside { padding: 1rem; background: white; overflow: auto; max-height: 76vh; }
+ul { list-style: none; padding: 0; }
+li { border-bottom: 1px solid #ddd; padding: .7rem 0; }
+li button { margin: .2rem; }
+input { width: 100%; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } aside { max-height: none; } }
+
+/* Keep file actions consistent with the homepage editor. */
+.example-file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border: 1px solid var(--example-file-border, #b9c9e0);
+  border-radius: .5rem;
+  background: var(--example-file-surface, #fff);
+  color: var(--example-file-color, #1747b7);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.example-file-action:hover:enabled { background: var(--example-file-hover, #edf3ff); }
+.example-file-action svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.example-file-primary { background: #1355ff; border-color: #1355ff; color: #fff; }
+.example-file-primary:hover:enabled { background: #0f44cc; border-color: #0f44cc; }
+
+[data-template-example] footer { padding: 1rem; background: white; }
+[data-template-example] #apply { color: white; background: #1355ff; border: 1px solid #1355ff; border-radius: .5rem; margin-top: .5rem; }
+[data-template-example] #apply:disabled { opacity: .5; }
+@media(max-width:760px) {
+  [data-template-example] main > aside { grid-row: 1; }
+  [data-template-example] #editor { height: 55dvh; }
+}
+
+[data-template-example] .template-more { margin-top: .55rem; }
+[data-template-example] .template-more summary { min-height: 44px; align-content: center; cursor: pointer; }
+.template-build { display: inline-flex; align-items: center; gap: .4rem; }
+
+[data-custom-review] {
+  --example-border: #d6e0ee;
+  background: #f1f5fb;
+  color: #141e34;
+  padding: clamp(.75rem, 3vw, 2rem);
+}
+[data-custom-review] .example-heading,
+[data-custom-review] .example-workspace,
+[data-custom-review] .example-source { max-width: 76rem; margin-inline: auto; }
+[data-custom-review] .example-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  padding: 0 0 1rem;
+  border: 0;
+  background: transparent;
+}
+[data-custom-review] h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -.035em; margin-top: .4rem; font-weight: 750; }
+[data-custom-review] .example-heading p { max-width: 43rem; margin: .3rem 0 0; color: #46536a; }
+[data-custom-review] .example-brand { color: #1355ff; font-weight: 750; text-decoration: none; }
+[data-custom-review] .example-file-action { text-decoration: none; }
+[data-custom-review] .example-file-action:focus-visible,
+[data-custom-review] a:focus-visible { outline: 2px solid #1355ff; outline-offset: 3px; }
+[data-custom-review] .example-file-action:disabled { opacity: .5; }
+[data-custom-review] .example-workspace {
+  border: 1px solid var(--example-border);
+  border-radius: .8rem;
+  background: #fff;
+  box-shadow: 0 8px 24px #1425440d;
+}
+[data-custom-review] .example-review-actions { justify-content: space-between; padding: .6rem .75rem; }
+[data-custom-review] #status { font-size: .875rem; color: #46536a; }
+[data-custom-review] #toolbar { min-width: 0; }
+[data-custom-review] main {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+  border-top: 1px solid var(--example-border);
+}
+[data-custom-review] #editor { height: clamp(22rem, 63dvh, 48rem); background: #eaf0f8; }
+[data-custom-review] aside { border-left: 1px solid var(--example-border); padding: .9rem; min-width: 0; }
+[data-custom-review] aside h2 { margin: 0; font-size: 1rem; }
+[data-custom-review] aside p { margin-top: .45rem; }
+[data-custom-review] #count { font-size: .875rem; color: #46536a; }
+[data-custom-review] #changes li { border: 1px solid var(--example-border); border-radius: .65rem; padding: .7rem .65rem; }
+[data-custom-review] #changes small { display: block; margin-bottom: .45rem; color: #46536a; }
+[data-custom-review] .example-source { padding: .8rem 0 0; font-size: .875rem; }
+[data-custom-review] .example-source a { color: #1747b7; }
+@media (max-width: 760px) {
+  [data-custom-review] main { grid-template-columns: minmax(0, 1fr); }
+  [data-custom-review] aside { grid-row: 1; border-left: 0; border-bottom: 1px solid var(--example-border); }
+}
+
+[data-browser-example] { background: #f1f5fb; color: #141e34; }
+[data-browser-example] > header { padding: clamp(.85rem, 2.4vw, 1.5rem); border-color: #d6e0ee; }
+[data-browser-example] h1 { font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -.03em; }
+[data-browser-example] > header p { max-width: 56rem; margin: .4rem 0 .8rem; color: #46536a; }
+[data-browser-example] .example-build-row { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .6rem; }
+[data-browser-example] .example-build-row a { color: #1747b7; }
+[data-browser-example] .example-file-action { text-decoration: none; }
+[data-browser-example] .example-file-action:focus-visible,
+[data-browser-example] a:focus-visible { outline: 2px solid #1355ff; outline-offset: 2px; }
+[data-browser-example] #toolbar { min-width: 0; background: white; }
+[data-browser-example] #editor { background: #eaf0f8; }
+[data-browser-example] aside { border-left: 1px solid #d6e0ee; }
+@media (max-width: 760px) {
+  [data-browser-example] aside { border-left: 0; border-top: 1px solid #d6e0ee; }
+}

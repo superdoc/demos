@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill the service agreement | SuperDoc example</title>
+<meta name="description" content="Fill the service agreement using SuperDoc and the homepage sample.">
+<link rel="canonical" href="https://www.superdoc.dev/examples/template/index.html">
+<link rel="alternate" type="text/markdown" href="https://www.superdoc.dev/examples/template.md">
+</head>
+<body data-browser-example data-template-example>
+<header>
+<h1>Fill the service agreement</h1>
+<p>Select Fill agreement to put Example Company LLC and the $24,000 project fee into the tagged Word fields. Change one value and fill it again to check the result.</p>
+<div class="actions">
+<button id="export" type="button" disabled>Export DOCX</button>
+<output id="status" role="status">Opening document…</output>
+</div>
+<p>
+<a class="template-build" href="https://docs.superdoc.dev/editor/content-controls/fill-a-docx-template/"><svg class="build-this-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></svg>Build this</a>
+</p>
+</header>
+<div id="toolbar">
+</div>
+<main>
+<div id="editor">
+</div>
+<aside aria-labelledby="fields-heading">
+<h2 id="fields-heading">Values from your application</h2>
+<form id="fields">
+<label>Client legal name<input name="client_legal_name" value="Example Company LLC" required>
+</label>
+<label>Project fee (USD)<input name="project_fee" value="$24,000" required>
+</label>
+<details class="template-more">
+<summary>Other agreement fields</summary>
+<label>Effective date<input name="effective_date" value="November 11, 2026" required>
+</label>
+<label>Project name<input name="project_name" value="Customer portal" required>
+</label>
+<label>Project description<input name="project_description" value="Build a customer portal with in-product DOCX editing." required>
+</label>
+<label>Completion date<input name="completion_date" value="December 15, 2026" required>
+</label>
+</details>
+<button id="apply" type="submit" disabled>Fill agreement</button>
+</form>
+</aside>
+</main>
+<footer><details><summary>Sample and source</summary><ul>
+  <li><a href="https://www.superdoc.dev/examples/template.md">Read the source</a></li>
+  <li><a href="/testkit_docs/template-service-agreement.docx">Download the blank Word template</a></li>
+</ul></details></footer>
+<script type="module" src="./main.ts">
+</script>
+</body>
+</html>
