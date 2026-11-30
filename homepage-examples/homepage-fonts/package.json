@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "superdoc": "2.36.0",
-    "fflate": "0.8.3"
+    "fflate": "0.8.3",
+    "vue": "3.5.44"
   },
   "devDependencies": {
     "vite": "6.4.1",
