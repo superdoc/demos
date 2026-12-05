@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       superdoc:
-        specifier: 2.37.0
-        version: 2.37.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32)
+        specifier: 2.38.0
+        version: 2.38.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32)
       vue:
         specifier: ^3.4.0
         version: 3.5.32(typescript@5.9.3)
@@ -413,8 +413,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@superdoc/docx-engine@0.36.0':
-    resolution: {integrity: sha512-fVHVP2rcyGcumRH19FSYnY0Zi1HYoelCbiaSxVC8K+0VWB7r5xc6+6WipQKTNIgOxy7w5Mg02hp3RNnwFwCD5A==}
+  '@superdoc/docx-engine@0.37.0':
+    resolution: {integrity: sha512-yblmQKvAiHN8jhb5evwjPWm5Eizd08T24NBHa9RXdTHygOu8eKwJNJAOsPEN1dDv7RpVhmORV9DD1AV3/G6rDA==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6
       '@liveblocks/client': ^3.15.5
@@ -570,8 +570,8 @@ packages:
   isomorphic.js@0.2.5:
     resolution: {integrity: sha512-PIeMbHqMt4DnUP3MA/Flc0HElYjMXArsw1qwJZcm9sqR8mq3l8NYizFMty0pWwE/tzIGH3EKK5+jes5mAr85yw==}
 
-  konva@10.12.0:
-    resolution: {integrity: sha512-fpiXwisFo5IV1Q7JyR18E8nWZbNiyFMNtYsk9cp4NrCbxT7FuzstzVjMBE072OyD1uwsuOvqBvHmO+G9la35Iw==}
+  konva@10.13.0:
+    resolution: {integrity: sha512-PnEuosEJ+zg+/F/M7tP0r4y2ytk1r04qm212YqQXV21nuSc7HL8OuMx1GsGYOH3vtR/+w0fSnnmIt1TPmbhMVA==}
     peerDependencies:
       '@napi-rs/canvas': ^1.1.0
       canvas: ^3.0.0
@@ -657,8 +657,8 @@ packages:
     resolution: {integrity: sha512-1POYv7uv2gXoyGFpBCmpDVSNV74IfsWlDW216UPjbWufNf+bSU6GdbDsxdcxtfwb4xlI3yxzOTKClUosxARYrQ==}
     engines: {node: '>=0.10.0'}
 
-  superdoc@2.37.0:
-    resolution: {integrity: sha512-c1T8HgVgbUj/9ZyPgAaNLzAZXVMWjY3gTDaUTcKWQTaCUyrDHniRSq9LZHQ2s+yN7X6kqZuumta69vtnsX+zDQ==}
+  superdoc@2.38.0:
+    resolution: {integrity: sha512-16en9PpUuXXiNL/rFHQpYtEUvnrCXFj/J7I7R154fdHWoh8W6VXK1brwpsst5v3a7CVL+9cEzEyn6s/A0S7wEg==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6
       '@hocuspocus/server': ^2.15.3
@@ -1029,7 +1029,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.60.1':
     optional: true
 
-  '@superdoc/docx-engine@0.36.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(vue@3.5.32(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)':
+  '@superdoc/docx-engine@0.37.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(vue@3.5.32(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)':
     dependencies:
       vue: 3.5.32(typescript@5.9.3)
       xml-js: 1.6.11
@@ -1222,7 +1222,7 @@ snapshots:
 
   isomorphic.js@0.2.5: {}
 
-  konva@10.12.0: {}
+  konva@10.13.0: {}
 
   lib0@0.2.120:
     dependencies:
@@ -1304,14 +1304,14 @@ snapshots:
 
   speakingurl@14.0.1: {}
 
-  superdoc@2.37.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32):
+  superdoc@2.38.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32):
     dependencies:
       '@hocuspocus/provider': 2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32)
-      '@superdoc/docx-engine': 0.36.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(vue@3.5.32(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)
+      '@superdoc/docx-engine': 0.37.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(vue@3.5.32(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)
       '@types/async-lock': 1.4.2
       '@types/ws': 8.18.2
       eventemitter3: 5.0.4
-      konva: 10.12.0
+      konva: 10.13.0
       lib0: 0.2.120
       pinia: 3.0.4(typescript@5.9.3)(vue@3.5.32(typescript@5.9.3))
       use-sync-external-store: 1.7.0(react@19.3.1)
