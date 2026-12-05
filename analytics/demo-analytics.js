@@ -1,7 +1,7 @@
 /* Bounded public demo measurements. No document or session data is read. */
 (() => {
   const w = window, d = document, KEY = 'superdoc_cookie_preferences';
-  const routes = {'/':'gallery','/custom-word-editor/':'custom-word-editor','/collab/':'agentic-collaboration','/builder/':'template-builder-api-v2','/docrag/':'docrag','/version-history/':'version-history'};
+  const routes = {'/':'gallery','/custom-word-editor/':'custom-word-editor','/collab/':'agentic-collaboration','/builder/':'template-builder-api-v2','/docrag/':'docrag','/version-history/':'version-history','/pageless-word-editing/':'pageless-word-editing'};
   const path = w.location.pathname.replace(/\/*$/, '/'), example = routes[path];
   const actions = new Set(['exposed','option_exposed','selected','load_started','ready','load_failed','explored','edit_observed','review_action','field_edited','ai_started','ai_succeeded','ai_failed','export_requested','export_completed','export_failed','task_started','task_succeeded','task_failed','source_clicked','docs_clicked','build_opened','build_copied','citation_opened']);
   const capabilities = new Set(['none','document','review','fields','ai','collaboration','version_history','answer']);
@@ -17,6 +17,7 @@
   const preference = () => {try{const c=JSON.parse(w.localStorage.getItem(KEY)),age=Date.now()-c.savedAt;return c?.version===1&&typeof c.analytics==='boolean'&&(c.analytics===false||(age>=0&&age<180*86400000))?c:null;}catch{return null;}};
   function emit(action, capability='none', target=example) {
     if (!granted || privateSignal() || !publicSurface() || !actions.has(action) || !capabilities.has(capability) || !Object.values(routes).includes(target)) return false;
+    if (example==='pageless-word-editing'&&origin==='visitor_file') return false;
     const key=[target,action,capability].join(':'); if(seen.has(key))return false;
     const payload={page:example,example_id:target,document_origin:origin,entry:initialEntry==='homepage'?'homepage':initialEntry==='gallery'?'selection':'direct_link',action,capability};
     if(frameReady)post('event',payload);else if(pending.length<100)pending.push(payload);else return false;
@@ -38,7 +39,7 @@
       const button=e.target.closest?.('button');if(button){if(button.hasAttribute('data-build-dialog')||button.textContent.trim()==='Build this')emit('build_opened','none',button.getAttribute('data-build-dialog')?.replace(/^build-/, '')||example);}
     });
     d.addEventListener('visibilitychange',()=>{clearTimeout(exposureTimer);if(d.visibilityState==='visible')exposureTimer=setTimeout(()=>emit('exposed'),1000);});
-    d.addEventListener('change',e=>{if(e.isTrusted&&e.target?.type==='file')origin='visitor_file';});
+    d.addEventListener('change',e=>{if(example!=='pageless-word-editing'&&e.isTrusted&&e.target?.type==='file')origin='visitor_file';});
     d.addEventListener('input',e=>{if(e.isTrusted&&e.target.closest?.('[contenteditable="true"],[data-editor-host="v2"][role="textbox"]'))emit('edit_observed','document');});
     if(example==='gallery'&&w.IntersectionObserver){const timers=new Map();const observer=new IntersectionObserver(entries=>{for(const item of entries){clearTimeout(timers.get(item.target));if(item.isIntersecting&&item.intersectionRatio>=.5)timers.set(item.target,setTimeout(()=>{if(d.visibilityState==='visible'){const a=item.target.querySelector('a[href]');try{emit('option_exposed','none',routes[new URL(a.href).pathname.replace(/\/*$/, '/')]);}catch{}}},1000));}},{threshold:[0,.5]});reobserve=()=>{observer.disconnect();d.querySelectorAll('.demo-card').forEach(el=>observer.observe(el));};reobserve();d.addEventListener('visibilitychange',()=>{if(d.visibilityState!=='visible'){for(const t of timers.values())clearTimeout(t);}else reobserve();});}
   }
@@ -57,7 +58,14 @@
     if(event.origin!==FRAME_ORIGIN||event.source!==frame?.contentWindow||event.data?.channel!=='superdoc-demo-analytics-v1'||event.data.type!=='ready'||!granted)return;
     frameReady=true;post('enable');for(const payload of pending.splice(0))post('event',payload);
   });
-  w.addEventListener('superdoc:demo',e=>{try{emit(e.detail?.action,e.detail?.capability,e.detail?.example||example);}catch{}});
+  w.addEventListener('superdoc:demo',e=>{try{
+    const target=e.detail?.example||example;
+    if((example==='pageless-word-editing'||target==='pageless-word-editing')&&target!==example)return;
+    emit(e.detail?.action,e.detail?.capability,target);
+  }catch{}});
+  w.addEventListener('superdoc:demo-document-origin',e=>{
+    if(example==='pageless-word-editing'&&['builtin_example','visitor_file'].includes(e.detail))origin=e.detail;
+  });
   w.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)apply(preference());});
   w.addEventListener('pageshow',e=>{if(e.persisted)apply(preference());});
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();

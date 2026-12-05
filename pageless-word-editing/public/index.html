@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Edit a Word document without page breaks. SuperDoc Web Layout reflows the DOCX to fit your screen. Try the sample or open your own DOCX.">
+  <link rel="canonical" href="https://demos.superdoc.dev/pageless-word-editing/">
+  <link rel="alternate" type="text/markdown" href="https://demos.superdoc.dev/pageless-word-editing/example.md">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SuperDoc">
+  <meta property="og:url" content="https://demos.superdoc.dev/pageless-word-editing/">
+  <meta property="og:title" content="Pageless Word editing">
+  <meta property="og:description" content="Edit a DOCX without page breaks. The text reflows to fit your screen.">
+  <meta property="og:image" content="https://demos.superdoc.dev/pageless-word-editing/share-v1.png">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
+  <meta property="og:image:alt" content="A highlighted clause and its suggested edit sheet in SuperDoc on an iPhone.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pageless Word editing">
+  <meta name="twitter:description" content="Edit a DOCX without page breaks. The text reflows to fit your screen.">
+  <meta name="twitter:image" content="https://demos.superdoc.dev/pageless-word-editing/share-v1.png">
+  <meta name="twitter:image:alt" content="A highlighted clause and its suggested edit sheet in SuperDoc on an iPhone.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Pageless Word editing | SuperDoc</title>
+  <link rel="icon" href="./brand/superdoc.webp">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@superdoc/docx-engine@DOCX_ENGINE_BUILD_VERSION/dist-cdn/docx-engine.es.js" crossorigin="anonymous">
+  <link rel="stylesheet" href="./vendor/superdoc.min.css">
+  <link rel="stylesheet" href="./demo.css">
+  <script src="./vendor/superdoc.min.js" defer></script>
+  <script src="./mobile-controls.js" defer></script>
+  <script src="./demo.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell nav">
+      <a class="brand" href="https://www.superdoc.dev/"><img src="./brand/superdoc.webp" alt="" width="27" height="30">SuperDoc</a>
+      <a class="nav-link" href="#build-this" data-demo-build>Build this <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Pageless Word editing</h1>
+      <p>Edit a DOCX without page breaks getting in the way. SuperDoc Web Layout reflows the document to fit your screen. Try the sample below or open your own Word file.</p>
+      <p class="layout-config"><a href="https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content">Enable Web Layout</a> <code>viewOptions: { layout: 'web' }</code></p>
+    </section>
+    <section class="demo" aria-label="Try pageless Word editing">
+      <div class="demo-bar">
+        <div class="sample-label"><strong id="document-name">Statement of work</strong><span id="document-kind">Sample DOCX</span></div>
+        <div class="width-controls" role="group" aria-label="Editor width">
+          <button type="button" id="wide" aria-pressed="true" disabled>Wide</button>
+          <button type="button" id="narrow" aria-pressed="false" disabled>Narrow</button>
+        </div>
+        <div class="file-actions">
+          <input type="file" id="document-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+          <button type="button" id="upload" aria-label="Upload DOCX" title="Upload DOCX" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5.5 5.5L12 4l5.5 5.5M5 20h14"/></svg>
+            <span>Upload</span>
+          </button>
+          <button type="button" id="export" aria-label="Download DOCX" title="Download DOCX" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v4h4M12 10v6m-3-3 3 3 3-3"/></svg>
+          </button>
+          <button type="button" id="reset" aria-label="Reset sample" title="Reset sample" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.36-2.64L3 15m0 0v5m0-5h5"/></svg>
+          </button>
+        </div>
+      </div>
+      <p id="feedback" class="feedback" role="status" hidden></p>
+      <div class="demo-body">
+        <div class="document-shell" tabindex="-1">
+          <div id="toolbar"></div>
+          <p class="editor-hint">Select text to open the floating toolbar. <button id="try-selection" type="button" disabled>Try a sample selection</button></p>
+          <p id="status" role="status">Opening sample document…</p>
+          <div id="editor"></div>
+          <div class="selection-tools" id="selection-tools" role="group" aria-label="Selected text actions" hidden>
+            <button id="selection-bold" type="button" aria-label="Bold"><strong aria-hidden="true">B</strong></button>
+            <button id="selection-italic" type="button" aria-label="Italic"><em aria-hidden="true">I</em></button>
+            <button id="selection-more" type="button" aria-haspopup="menu">More</button>
+          </div>
+        </div>
+        <div id="thread-space" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="questions" aria-labelledby="mobile-title">
+      <h2 id="mobile-title">When to use pageless editing</h2>
+      <p class="section-lead">Use Web Layout when you need the text to fit a phone, tablet, or narrow panel. We expect more of those quick review passes as agents take on first drafts. Find the right clause, make the change, and keep the conversation with the passage.</p>
+      <details open><summary>Make a quick edit in context</summary>
+        <p>Tap into the document and edit the text, or use <strong>Upload</strong> to open your own DOCX locally. Select a passage to open formatting and the context menu beside the text. On touch screens, double-tap a word and drag the blue handles to adjust the selection. On desktop, switch to <strong>Narrow</strong> to see how the same DOCX works in a side panel.</p>
+      </details>
+      <details><summary>Keep the conversation on the passage</summary>
+        <p>Switch to <strong>Suggesting</strong> in the editor toolbar to propose an edit. Tap a marked change to accept or reject it, or tap highlighted text to open its comment. On a phone, review opens in a bottom sheet. In the reply composer, tap × to return to the thread. Tap × again to return to the marked passage. Select text and tap <strong>More</strong> for the context menu.</p>
+      </details>
+      <details><summary>Use Print Layout for a more traditional Word review</summary>
+        <p>Use the download icon to save the active DOCX and continue working in Word. Use Print Layout when readers need page boundaries, headers, footers, the ruler, or page counts.</p>
+      </details>
+    </section>
+    <section class="integration build-section" id="build-this" aria-labelledby="setup-title">
+      <div>
+        <h2 id="setup-title">Build this</h2>
+        <p>Start with Web Layout and a toolbar that fits its container. Use the selection and viewport APIs to place your own actions next to a passage.</p>
+        <ul class="build-links">
+          <li><a href="https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content">Make the DOCX reflow</a></li>
+          <li><a href="https://docs.superdoc.dev/editor/custom-ui/selection-reference/">Build a floating toolbar and position it by the selection</a></li>
+          <li><a href="https://docs.superdoc.dev/editor/built-in-ui/context-menus/">Configure the context menu</a></li>
+          <li><a href="https://docs.superdoc.dev/editor/track-changes/">Add tracked changes</a> and <a href="https://docs.superdoc.dev/editor/built-in-ui/comments/">responsive comments</a></li>
+        </ul>
+        <p>The mobile controls use the same SuperDoc document selection for formatting, drag handles, and the context menu.</p>
+      </div>
+      <div class="configuration">
+        <span>Runs SuperDoc SUPERDOC_BUILD_VERSION</span>
+        <a href="./example.md">Read the setup</a>
+        <a href="./demo.js">View the running demo code</a>
+        <a href="./mobile-controls.js">View the touch controls</a>
+        <a href="https://github.com/superdoc/demos/tree/main/pageless-word-editing">Get the full demo project</a>
+      </div>
+    </section>
+    <footer>
+      <a href="./sample.docx">Download the original sample</a>
+      <a href="./example.md">Markdown setup</a>
+      <a href="https://www.superdoc.dev/solutions/docx-editor">Explore the SuperDoc DOCX editor</a>
+      <span>Your DOCX opens locally in this browser. Download a copy to keep your edits.</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -35,7 +35,7 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
   t.after(() => rm(root, { recursive: true, force: true }));
   const directories = [
     'rag/apps/web', 'custom-word-editor', 'template-builder-document-api-v2-demo',
-    'version-history', 'canonical-collaboration-demo/client',
+    'version-history', 'pageless-word-editing', 'canonical-collaboration-demo/client',
   ];
   const demos = directories.map((directory) => ({ id: directory, packageDirectory: directory }));
   demos.find((demo) => demo.id === 'custom-word-editor').superdocVersionException = {
@@ -83,6 +83,7 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
   assert.equal(await dependency('custom-word-editor'), '2.29.0');
   assert.equal(await readFile(editorLock, 'utf8'), 'original stable lockfile');
   assert.equal(await dependency('template-builder-document-api-v2-demo'), '2.31.0');
+  assert.equal(await dependency('pageless-word-editing'), '2.31.0');
   assert.equal(await readFile(output, 'utf8'), 'version=2.31.0\n');
   assert.equal(await readFile(path.join(root, 'dist-landing/index.html'), 'utf8'), 'SuperDoc v2.31.0');
   const calls = (await readFile(log, 'utf8')).trim().split('\n').map(JSON.parse);

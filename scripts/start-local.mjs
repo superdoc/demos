@@ -36,6 +36,7 @@ function loadCollaborationEnvironment() {
 
 run("pnpm", ["--dir", "custom-word-editor", "install", "--frozen-lockfile"]);
 run("pnpm", ["--dir", "template-builder-document-api-v2-demo", "install", "--frozen-lockfile"]);
+run("npm", ["ci"], path.join(root, "pageless-word-editing"));
 run("make", ["install"], collaborationRoot);
 run(process.execPath, ["scripts/build-gallery.mjs"]);
 

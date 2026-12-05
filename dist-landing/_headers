@@ -1,0 +1,5 @@
+/pageless-word-editing/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/pageless-word-editing/example.md
+  Content-Type: text/markdown; charset=utf-8
