@@ -1,12 +1,14 @@
-# Edit Word documents wherever you are
+# Pageless Word editing
+
+Edit a DOCX without page breaks getting in the way. SuperDoc Web Layout reflows the document to fit your screen. Try the sample below or open your own Word file.
 
 Use **Upload** to open your own DOCX locally in the browser. Use the download icon to save the edited copy and the reset icon to return to the sample.
 
 Open the [sample DOCX](https://demos.superdoc.dev/pageless-word-editing/sample.docx). Tap into the document to edit, or select a passage to open the floating toolbar. Use **Try a sample selection** to open it in one tap. Try italicizing the selected text or choose **More** to open the context menu. On a touch screen, double-tap a word and drag the blue handles to adjust the selection.
 
-## Why build for mobile editing?
+## When to use pageless editing
 
-Our bet is that more document editing will happen on mobile than at a desktop as agents take on more first drafts. A long draft is a reason to sit down at a desktop. The next pass might be one clause to update, a proposed edit from a colleague or agent to decide, or a thread to reply to. The point is to keep the relevant passage in view while you make those decisions.
+Use Web Layout when you need the text to fit a phone, tablet, or narrow panel. We expect more of those quick review passes as agents take on first drafts. Find the right clause, make the change, and keep the conversation with the passage.
 
 Switch to **Suggesting** in the editor toolbar to propose an edit. Tap a marked change to accept or reject it, or tap highlighted text to open its comment. On a phone, review opens in a bottom sheet. In the reply composer, tap × to return to the thread. Tap × again to return to the marked passage. Select text and tap **More** for the context menu. On desktop, switch to **Narrow** to try the same editor in a side panel. Download the DOCX to continue in Word. Use Print Layout when reviewers need page boundaries, headers, footers, the ruler, or page counts.
 
