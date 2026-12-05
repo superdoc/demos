@@ -10,7 +10,11 @@ Open the [sample DOCX](https://demos.superdoc.dev/pageless-word-editing/sample.d
 
 Use Web Layout when you need the text to fit a phone, tablet, or narrow panel. We expect more of those quick review passes as agents take on first drafts. Find the right clause, make the change, and keep the conversation with the passage.
 
-Switch to **Suggesting** in the editor toolbar to propose an edit. Tap a marked change to accept or reject it, or tap highlighted text to open its comment. On a phone, review opens in a bottom sheet. In the reply composer, tap × to return to the thread. Tap × again to return to the marked passage. Select text and tap **More** for the context menu. On desktop, switch to **Narrow** to try the same editor in a side panel. Download the DOCX to continue in Word. Use Print Layout when reviewers need page boundaries, headers, footers, the ruler, or page counts.
+Switch to **Suggesting** in the editor toolbar to propose an edit. Tap a marked change to accept or reject it, or tap highlighted text to open its comment. On a phone, review opens in a bottom sheet. In the reply composer, tap × to return to the thread. Tap × again to return to the marked passage. Select text and tap **More** for the context menu. On desktop, switch to **Narrow** to try the same editor in a side panel.
+
+### Use Print Layout for a more traditional Word review
+
+Use the download icon to save the active DOCX and continue working in Word. Use Print Layout when readers need page boundaries, headers, footers, the ruler, or page counts.
 
 ## Build this
 
