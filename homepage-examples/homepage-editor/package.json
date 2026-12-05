@@ -1,0 +1,22 @@
+{
+  "name": "superdoc-editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite --open /examples/editor/",
+    "build": "vite build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "superdoc": "2.36.0",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "typescript": "5.8.3"
+  }
+}

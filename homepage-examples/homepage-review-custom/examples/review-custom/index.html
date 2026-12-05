@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build your own review queue | SuperDoc example</title>
+<meta name="description" content="Reveal and decide a proposed contract clause from your own review queue, then verify the tracked change and comment in the exported DOCX.">
+<link rel="canonical" href="https://www.superdoc.dev/examples/review-custom/index.html">
+<link rel="alternate" type="text/markdown" href="https://www.superdoc.dev/examples/review-custom.md">
+</head>
+<body data-custom-review>
+<header class="example-heading">
+  <div>
+    <a class="example-brand" href="https://www.superdoc.dev/">SuperDoc</a>
+    <h1>Build your own review queue</h1>
+    <p>The customer proposed adding a notice requirement. Show it in the agreement, then accept or reject it and check the export in Word.</p>
+  </div>
+  <a class="example-file-action" href="https://docs.superdoc.dev/editor/custom-ui/tracked-changes/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></svg>
+    Build this
+  </a>
+</header>
+<section class="example-workspace" aria-label="Agreement review demo">
+  <div class="actions example-review-actions">
+    <output id="status" role="status" tabindex="-1">Opening the agreement…</output>
+    <button class="example-file-action" id="export" type="button" disabled>Export DOCX</button>
+  </div>
+  <div id="toolbar" aria-label="Document toolbar"></div>
+  <main>
+    <div id="editor" aria-label="Service agreement"></div>
+    <aside aria-labelledby="review-heading">
+      <h2 id="review-heading">Review queue</h2>
+      <p id="count">Reading changes…</p>
+      <ul id="changes"></ul>
+    </aside>
+  </main>
+</section>
+<footer class="example-source">
+  <a href="https://www.superdoc.dev/examples/review-custom.md">Read the complete source</a>
+</footer>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
