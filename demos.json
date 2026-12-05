@@ -71,5 +71,16 @@
     "buildCommandConsumer": "version-history/src/BuildThis.tsx",
     "buildCommandCheck": "dev",
     "buildCommandNote": "Requires Node.js 22.12+ and Git. Starts the editor on :5173 and the collaboration/version backend on :4191. No API keys needed."
+  },
+  {
+    "id": "pageless-word-editing",
+    "title": "Pageless Word Editing",
+    "description": "Review a tracked edit, reply to a comment, and export the DOCX. Web Layout lets the document reflow on a phone.",
+    "screenshot": "pageless-word-editing-poster-v1.png",
+    "liveDemoUri": "/pageless-word-editing/",
+    "sourceUri": "https://github.com/superdoc/demos/tree/main/pageless-word-editing",
+    "packageDirectory": "pageless-word-editing",
+    "localSourceDirectory": "pageless-word-editing",
+    "versioned": false
   }
 ]

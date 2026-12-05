@@ -1,7 +1,7 @@
 /* Bounded public demo measurements. No document or session data is read. */
 (() => {
   const w = window, d = document, KEY = 'superdoc_cookie_preferences';
-  const routes = {'/':'gallery','/custom-word-editor/':'custom-word-editor','/collab/':'agentic-collaboration','/builder/':'template-builder-api-v2','/docrag/':'docrag','/version-history/':'version-history'};
+  const routes = {'/':'gallery','/custom-word-editor/':'custom-word-editor','/collab/':'agentic-collaboration','/builder/':'template-builder-api-v2','/docrag/':'docrag','/version-history/':'version-history','/pageless-word-editing/':'pageless-word-editing'};
   const path = w.location.pathname.replace(/\/*$/, '/'), example = routes[path];
   const actions = new Set(['exposed','option_exposed','selected','load_started','ready','load_failed','explored','edit_observed','review_action','field_edited','ai_started','ai_succeeded','ai_failed','export_requested','export_completed','export_failed','task_started','task_succeeded','task_failed','source_clicked','docs_clicked','build_opened','build_copied','citation_opened']);
   const capabilities = new Set(['none','document','review','fields','ai','collaboration','version_history','answer']);
@@ -57,7 +57,11 @@
     if(event.origin!==FRAME_ORIGIN||event.source!==frame?.contentWindow||event.data?.channel!=='superdoc-demo-analytics-v1'||event.data.type!=='ready'||!granted)return;
     frameReady=true;post('enable');for(const payload of pending.splice(0))post('event',payload);
   });
-  w.addEventListener('superdoc:demo',e=>{try{emit(e.detail?.action,e.detail?.capability,e.detail?.example||example);}catch{}});
+  w.addEventListener('superdoc:demo',e=>{try{
+    const target=e.detail?.example||example;
+    if((example==='pageless-word-editing'||target==='pageless-word-editing')&&target!==example)return;
+    emit(e.detail?.action,e.detail?.capability,target);
+  }catch{}});
   w.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)apply(preference());});
   w.addEventListener('pageshow',e=>{if(e.persisted)apply(preference());});
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();

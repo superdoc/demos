@@ -83,6 +83,11 @@ jobs:
             manager: pnpm
             install: pnpm install --frozen-lockfile
             check: pnpm build && pnpm test:server
+          - demo: pageless-word-editing
+            directory: pageless-word-editing
+            manager: npm
+            install: npm ci
+            check: npm run build && node --check public/demo.js
           - demo: template-builder-api-v2
             directory: template-builder-document-api-v2-demo
             manager: pnpm
@@ -124,6 +129,17 @@ jobs:
       - name: Typecheck and build
         working-directory: ${{ matrix.directory }}
         run: ${{ matrix.check }}
+      - name: Check pageless mobile editing and DOCX export
+        if: matrix.demo == 'pageless-word-editing'
+        run: |
+          pnpm --dir tests install --frozen-lockfile
+          pnpm --dir tests exec playwright install --with-deps chromium
+          python3 -m http.server 8746 --bind 127.0.0.1 --directory pageless-word-editing/dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 4 --retry-connrefused http://127.0.0.1:8746/ -o /dev/null
+          cd pageless-word-editing
+          DEMO_PLAYWRIGHT_MODULE="$GITHUB_WORKSPACE/tests/node_modules/@playwright/test" node verify-touch.cjs
 
   unit-tests:
     name: Unit tests - ${{ matrix.demo }}

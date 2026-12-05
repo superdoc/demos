@@ -34,6 +34,24 @@ test('unregistered future routes cannot silently acquire a vendor transport',()=
  const f=fixture({pathname:'/future-unregistered-example/'});assert.equal(f.scripts.length,0);assert.equal(f.events().length,0);
 });
 
+test('pageless review uses its own bounded identity, with entry and privacy controls',()=>{
+ const pathname='/pageless-word-editing/';
+ const f=fixture({pathname,search:'?demo_entry=homepage'});
+ f.emit({action:'task_succeeded',capability:'review',example:'pageless-word-editing',document:'PRIVATE'});
+ f.emit({action:'task_succeeded',capability:'review',example:'version-history'});
+ const events=f.events().filter(e=>e[2].action==='task_succeeded');
+ assert.equal(events.length,1);
+ assert.equal(events[0][2].entry,'homepage');
+ assert.equal(events[0][2].example_id,'pageless-word-editing');
+ assert.doesNotMatch(JSON.stringify(events),/PRIVATE/);
+ f.withdraw();
+ f.emit({action:'export_completed',capability:'document'});
+ assert.ok(!f.events().some(e=>e[2].action==='export_completed'));
+ for(const flags of [{dnt:'1'},{gpc:true},{hash:'#private'},{search:'?filename=private'}]){
+  assert.equal(fixture({pathname,...flags}).scripts.length,0);
+ }
+});
+
 for(const pathname of ['/',...manifest.map(d=>d.liveDemoUri)])for(const consent of [null,false,true]){
  test(`analytics adds no visible prompt or floating controls on ${pathname} with preference ${consent}`,()=>{
   const f=fixture({pathname,consent});
