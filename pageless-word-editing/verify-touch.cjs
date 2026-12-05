@@ -14,9 +14,10 @@ async function verifyTouch() {
     const target = page.locator('.ts-web .superdoc-text-run').filter({ hasText: /^Statement/ }).first();
     const menu = page.getByRole('menu');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    for (const selector of ['#toolbar', '#export']) {
+    for (const selector of ['#toolbar', '#upload', '#export', '#reset']) {
       const bounds = await page.locator(selector).boundingBox();
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 321, `${selector} falls outside 320px`);
+      if (selector !== '#toolbar') assert.ok(bounds.width >= 44 && bounds.height >= 44);
     }
 
     const bullet = page.locator('.ts-web .superdoc-text-run').filter({ hasText: /^Discovery/ }).first();
@@ -168,6 +169,63 @@ async function verifyTouch() {
     assert.match(threads, /The selected words are the right scope/);
     assert.match(threads, /Reply 3/);
     console.log('PASS touch menu, both selection handles, long-press, anchored comment, three replies on the bottom redline, and two-step close and reopening');
+
+    await page.setViewportSize({ width: 320, height: 670 });
+    const sample = await page.request.get(new URL('sample.docx', page.url()).href);
+    assert.ok(sample.ok());
+    const uploadText = 'Local upload round trip';
+    const localDocx = execFileSync('python3', ['-c', `
+import io, sys, zipfile
+source = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+output = io.BytesIO()
+with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as target:
+    for member in source.infolist():
+        content = source.read(member)
+        if member.filename == 'word/document.xml':
+            content = content.replace(b'Statement of Work', b'Local upload round trip', 1)
+        target.writestr(member.filename, content)
+sys.stdout.buffer.write(output.getvalue())
+`], { input: await sample.body() });
+    const documentRequests = [];
+    page.on('request', request => {
+      if (!['GET', 'HEAD'].includes(request.method())) documentRequests.push(request);
+    });
+    const chooseFile = async (name, buffer) => {
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.getByRole('button', { name: 'Upload DOCX' }).tap(),
+      ]);
+      await picker.setFiles({ name, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer });
+    };
+    await chooseFile('Local-review.DOCX', localDocx);
+    const editorText = value => page.locator('.ts-web').getByText(value, { exact: true }).first();
+    await page.getByText('Local DOCX', { exact: true }).waitFor();
+    await editorText(uploadText).waitFor();
+    assert.equal(await page.locator('#document-name').textContent(), 'Local-review');
+    assert.equal(await page.locator('#try-selection').isVisible(), false);
+    await chooseFile('Wrong.txt', Buffer.from('not a DOCX'));
+    await page.getByText('Choose a .docx file.', { exact: true }).waitFor();
+    await chooseFile('Broken.docx', Buffer.from('not a ZIP'));
+    await page.getByText('This DOCX could not be opened. Try another file.', { exact: true }).waitFor();
+    await editorText(uploadText).waitFor();
+    await editorText(uploadText).tap();
+    await page.keyboard.press('Home');
+    await page.keyboard.insertText('Edited locally. ');
+    await page.locator('.ts-web').getByText(/Edited locally\./).first().waitFor();
+    const [localExport] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download DOCX' }).tap(),
+    ]);
+    assert.equal(localExport.suggestedFilename(), 'Local-review.docx');
+    const exported = execFileSync('unzip', ['-p', await localExport.path(), 'word/document.xml'], { encoding: 'utf8' });
+    assert.match(exported, /Local upload round trip/);
+    assert.match(exported, /Edited locally\./);
+    await page.getByRole('button', { name: 'Reset sample' }).tap();
+    await page.getByText('Sample DOCX', { exact: true }).waitFor();
+    await editorText('Statement of Work').waitFor();
+    assert.equal(await page.locator('#try-selection').isVisible(), true);
+    assert.equal(documentRequests.length, 0, 'Opening or exporting a local DOCX must not upload it');
+    console.log('PASS local DOCX file picker and round trip, invalid-file recovery, and sample reset');
   } finally {
     await browser.close();
   }

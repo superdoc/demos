@@ -1,5 +1,7 @@
 # Edit Word documents wherever you are
 
+Use **Upload** to open your own DOCX locally in the browser. Use the download icon to save the edited copy and the reset icon to return to the sample.
+
 Open the [sample DOCX](https://demos.superdoc.dev/pageless-word-editing/sample.docx). Tap into the document to edit, or select a passage to open the floating toolbar. Use **Try a sample selection** to open it in one tap. Try italicizing the selected text or choose **More** to open the context menu. On a touch screen, double-tap a word and drag the blue handles to adjust the selection.
 
 ## Why build for mobile editing?

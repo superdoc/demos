@@ -37,15 +37,13 @@ h1 { font-size: clamp(2.75rem, 6.2vw, 5.1rem); font-weight: 740; letter-spacing:
   gap: 12px; padding: 12px clamp(12px, 2vw, 20px);
 }
 .sample-label { display: grid; gap: .25rem; font-size: .875rem; }
+.sample-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sample-label span { color: var(--body); font-size: .75rem; }
 .demo-bar button { cursor: pointer; font: inherit; font-size: .875rem; font-weight: 650; }
 .demo-bar button:disabled { opacity: .65; cursor: default; }
 .width-controls { display: flex; gap: 3px; padding: 3px; background: #edf2fb; border-radius: 10px; }
 .width-controls button { min-height: 44px; border: 1px solid transparent; border-radius: 8px; color: var(--body); background: transparent; padding: 0 .9rem; }
 .width-controls button[aria-pressed='true'] { color: var(--blue-dark); background: #fff; border-color: var(--line); }
-button#export { justify-self: end; min-height: 44px; border: 1px solid var(--blue); background: var(--blue); border-radius: 9px; color: #fff; padding: 0 12px; white-space: nowrap; }
-button#export:hover:not(:disabled) { background: var(--blue-dark); }
-button#export span { margin-left: 2px; }
 .demo-body { padding: clamp(8px, 3vw, 32px); }
 .document-shell { width: 100%; min-width: 0; margin: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .demo[data-width='narrow'] .document-shell { width: min(100%, 400px); }
@@ -84,8 +82,11 @@ footer { display: flex; flex-wrap: wrap; gap: 12px 24px; border-top: 1px solid #
 }
 .intro h1 { max-width: 17ch; font-size: clamp(2.45rem, 6vw, 4.7rem); }
 .intro p { max-width: 63ch; }
-.file-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-button#reset { min-height: 44px; white-space: nowrap; border: 0; padding: 0 4px; background: transparent; color: var(--body); }
+.file-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.file-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: 8px; color: var(--body); background: transparent; }
+.file-actions #upload { padding-inline: 9px; }
+.file-actions button:hover:not(:disabled) { color: var(--ink); border-color: var(--line); background: #f4f7fd; }
+.file-actions svg { width: 16px; height: 16px; flex: none; }
 .feedback { margin: 0; color: var(--blue-dark); background: #fff; font-size: .84rem; font-weight: 600; }
 .feedback:not(:empty) { padding: 9px 20px; border-bottom: 1px solid var(--line); }
 .questions { margin-top: clamp(34px, 6vw, 62px); }
@@ -97,10 +98,8 @@ button#reset { min-height: 44px; white-space: nowrap; border: 0; padding: 0 4px;
 .setup-links { display: flex; flex-wrap: wrap; gap: 12px 16px; }
 footer span { color: var(--body); }
 @media (max-width: 680px) {
-  .file-actions { gap: 6px; }
-  button#reset { font-size: .75rem; }
-  button#export { padding: 0 8px; font-size: .75rem; }
-  button#export span { display: none; }
+  .file-actions { gap: 0; }
+  .file-actions #upload { font-size: .75rem; padding-inline: 5px; }
   .intro { padding-top: 38px; }
 }
 

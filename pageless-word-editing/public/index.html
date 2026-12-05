@@ -44,14 +44,23 @@
     </section>
     <section class="demo" aria-label="Try mobile Word editing">
       <div class="demo-bar">
-        <div class="sample-label"><strong>Statement of work</strong><span>Sample DOCX</span></div>
+        <div class="sample-label"><strong id="document-name">Statement of work</strong><span id="document-kind">Sample DOCX</span></div>
         <div class="width-controls" role="group" aria-label="Editor width">
           <button type="button" id="wide" aria-pressed="true" disabled>Wide</button>
           <button type="button" id="narrow" aria-pressed="false" disabled>Narrow</button>
         </div>
         <div class="file-actions">
-          <button type="button" id="reset" disabled>Reset sample</button>
-          <button type="button" id="export" disabled>Download DOCX <span aria-hidden="true">↓</span></button>
+          <input type="file" id="document-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+          <button type="button" id="upload" aria-label="Upload DOCX" title="Upload DOCX" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5.5 5.5L12 4l5.5 5.5M5 20h14"/></svg>
+            <span>Upload</span>
+          </button>
+          <button type="button" id="export" aria-label="Download DOCX" title="Download DOCX" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v4h4M12 10v6m-3-3 3 3 3-3"/></svg>
+          </button>
+          <button type="button" id="reset" aria-label="Reset sample" title="Reset sample" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.36-2.64L3 15m0 0v5m0-5h5"/></svg>
+          </button>
         </div>
       </div>
       <p id="feedback" class="feedback" role="status" hidden></p>
@@ -74,13 +83,13 @@
       <h2 id="mobile-title">Why we’re building for mobile editing</h2>
       <p class="section-lead">Our bet is that more document editing will happen on mobile than at a desktop as agents take on more first drafts. A long draft is a reason to sit down at a desktop. The next pass might be one clause to update, a proposed edit from a colleague or agent to decide, or a thread to reply to. The point is to keep the relevant passage in view while you make those decisions.</p>
       <details open><summary>Make a quick edit in context</summary>
-        <p>Tap into the document and edit the text. Select a passage to open formatting and the context menu beside the text. On touch screens, double-tap a word and drag the blue handles to adjust the selection. On desktop, switch to <strong>Narrow</strong> to see how the same DOCX works in a side panel.</p>
+        <p>Tap into the document and edit the text, or use <strong>Upload</strong> to open your own DOCX locally. Select a passage to open formatting and the context menu beside the text. On touch screens, double-tap a word and drag the blue handles to adjust the selection. On desktop, switch to <strong>Narrow</strong> to see how the same DOCX works in a side panel.</p>
       </details>
       <details><summary>Keep the conversation on the passage</summary>
         <p>Switch to <strong>Suggesting</strong> in the editor toolbar to propose an edit. Tap a marked change to accept or reject it, or tap highlighted text to open its comment. On a phone, review opens in a bottom sheet. In the reply composer, tap × to return to the thread. Tap × again to return to the marked passage. Select text and tap <strong>More</strong> for the context menu.</p>
       </details>
       <details><summary>Use Word for a print review</summary>
-        <p>Download the DOCX to continue working in Word. Use Print Layout when readers need page boundaries, headers, footers, the ruler, or page counts.</p>
+        <p>Use the download icon to save the active DOCX and continue working in Word. Use Print Layout when readers need page boundaries, headers, footers, the ruler, or page counts.</p>
       </details>
     </section>
     <section class="integration build-section" id="build-this" aria-labelledby="setup-title">
@@ -108,7 +117,7 @@
       <a href="./sample.docx">Download the original sample</a>
       <a href="./example.md">Markdown setup</a>
       <a href="https://www.superdoc.dev/solutions/docx-editor">Explore the SuperDoc DOCX editor</a>
-      <span>Sample edits stay in this browser until you download a copy.</span>
+      <span>Your DOCX opens locally in this browser. Download a copy to keep your edits.</span>
     </footer>
   </main>
 </body>

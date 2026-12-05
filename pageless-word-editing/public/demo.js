@@ -2,17 +2,23 @@ const get = id => document.getElementById(id);
 const status = get('status');
 const feedback = get('feedback');
 const download = get('export');
+const upload = get('upload');
+const fileInput = get('document-file');
 const reset = get('reset');
 const wide = get('wide');
 const narrow = get('narrow');
 const trySelection = get('try-selection');
 const demo = document.querySelector('.demo');
-const controls = [download, reset, wide, narrow, trySelection];
+const controls = [upload, download, reset, wide, narrow];
 
 let editor;
 let sampleReady = false;
+let busy = false;
+let replacing = false;
+let localName = '';
 
 function demoEvent(action, capability = 'document') {
+  if (localName || replacing) return;
   window.dispatchEvent(new CustomEvent('superdoc:demo', {
     detail: { example: 'pageless-word-editing', action, capability },
   }));
@@ -230,9 +236,13 @@ function openContextMenu() {
 
 function setEnabled(enabled) {
   for (const control of controls) control.disabled = !enabled;
+  trySelection.disabled = !enabled || Boolean(localName);
+  trySelection.hidden = Boolean(localName);
 }
 
 function openFailed() {
+  // The replacement command reports the outcome and can recover the mounted file.
+  if (replacing) return;
   if (!sampleReady) demoEvent('load_failed');
   status.textContent = 'The editor could not open the sample. Reload to try again.';
   status.hidden = false;
@@ -319,7 +329,7 @@ trySelection.addEventListener('click', async () => {
   } catch {
     say('Select any passage to try the floating toolbar.');
   } finally {
-    trySelection.disabled = false;
+    trySelection.disabled = busy || Boolean(localName);
   }
 });
 
@@ -359,7 +369,7 @@ try {
       sampleReady = true;
       status.hidden = true;
       bindSelectionTools(superdoc);
-      setEnabled(true);
+      setEnabled(!busy);
     },
     onTrackedChangeBubbleAccept: () => demoEvent('task_succeeded', 'review'),
     onTrackedChangeBubbleReject: () => demoEvent('task_succeeded', 'review'),
@@ -370,34 +380,70 @@ try {
   openFailed();
 }
 
-reset.addEventListener('click', async () => {
+function setDocumentOrigin(privateDocument) {
+  window.dispatchEvent(new CustomEvent('superdoc:demo-document-origin', {
+    detail: privateDocument ? 'visitor_file' : 'builtin_example',
+  }));
+}
+
+async function replaceDocument(loadSource, name) {
+  if (busy) return;
+  busy = replacing = true;
+  setDocumentOrigin(true);
   dismissedThreadId = undefined;
   setEnabled(false);
-  say('Resetting the sample…');
+  say(name ? 'Opening DOCX…' : 'Resetting the sample…');
   try {
-    const response = await fetch('./sample.docx');
-    if (!response.ok) throw new Error('Sample unavailable');
-    await editor.replaceFile(await response.blob());
+    const result = await editor.replaceDocument(await loadSource());
+    if (!result.ok) throw new Error('Document replacement failed');
+    localName = name;
     editor.setDocumentMode('editing');
-    say('Sample reset.');
+    get('document-name').textContent = name || 'Statement of work';
+    get('document-name').title = name;
+    get('document-kind').textContent = name ? 'Local DOCX' : 'Sample DOCX';
+    demo.scrollIntoView({ block: 'start' });
+    say(name ? '' : 'Sample reset.');
   } catch {
-    say('The sample could not be reset. Try again.');
+    say(name ? 'This DOCX could not be opened. Try another file.' : 'The sample could not be reset. Try again.');
   } finally {
+    busy = replacing = false;
+    setDocumentOrigin(Boolean(localName));
     setEnabled(true);
   }
+}
+
+upload.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (!file || busy) return;
+  if (!/\.docx$/i.test(file.name)) {
+    say('Choose a .docx file.');
+    return;
+  }
+  void replaceDocument(() => file, file.name.slice(0, -5).trim() || 'Untitled');
 });
 
+reset.addEventListener('click', () => replaceDocument(async () => {
+  const response = await fetch('./sample.docx');
+  if (!response.ok) throw new Error('Sample unavailable');
+  return response.blob();
+}, ''));
+
 download.addEventListener('click', async () => {
-  download.disabled = true;
+  if (busy) return;
+  busy = true;
+  setEnabled(false);
   say();
   demoEvent('export_requested');
   try {
-    await editor.export({ exportType: ['docx'], exportedName: 'statement-of-work' });
+    await editor.export({ exportType: ['docx'], exportedName: localName || 'statement-of-work' });
     demoEvent('export_completed');
   } catch {
     demoEvent('export_failed');
     say('The download failed. Try again.');
   } finally {
-    download.disabled = false;
+    busy = false;
+    setEnabled(true);
   }
 });
