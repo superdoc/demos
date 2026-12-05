@@ -2,6 +2,8 @@
 
 Edit a DOCX without page breaks getting in the way. SuperDoc Web Layout reflows the document to fit your screen. Try the sample below or open your own Word file.
 
+[Enable Web Layout](https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content) with `viewOptions: { layout: 'web' }`.
+
 Use **Upload** to open your own DOCX locally in the browser. Use the download icon to save the edited copy and the reset icon to return to the sample.
 
 Open the [sample DOCX](https://demos.superdoc.dev/pageless-word-editing/sample.docx). Tap into the document to edit, or select a passage to open the floating toolbar. Use **Try a sample selection** to open it in one tap. Try italicizing the selected text or choose **More** to open the context menu. On a touch screen, double-tap a word and drag the blue handles to adjust the selection.

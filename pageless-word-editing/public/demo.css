@@ -82,6 +82,9 @@ footer { display: flex; flex-wrap: wrap; gap: 12px 24px; border-top: 1px solid #
 }
 .intro h1 { max-width: 17ch; font-size: clamp(2.45rem, 6vw, 4.7rem); }
 .intro p { max-width: 63ch; }
+.intro .layout-config { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 12px; font-size: .875rem; }
+.layout-config code { padding: 3px 7px; border-radius: 5px; background: #edf2fb; color: #163b88; overflow-wrap: anywhere; }
+
 .file-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
 .file-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: 8px; color: var(--body); background: transparent; }
 .file-actions #upload { padding-inline: 9px; }
