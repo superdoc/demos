@@ -170,6 +170,44 @@ async function verifyTouch() {
     assert.match(threads, /Reply 3/);
     console.log('PASS touch menu, both selection handles, long-press, anchored comment, three replies on the bottom redline, and two-step close and reopening');
 
+    await page.setViewportSize({ width: 393, height: 851 });
+    await page.reload();
+    await page.locator('#export:enabled').waitFor();
+    const run = pattern => page.locator('.ts-web .superdoc-text-run').filter({ hasText: pattern }).first();
+    for (const [anchor, action, removed] of [
+      [/September 19/, 'Accept change', /September 12/],
+      [/extend the notice/, 'Reject change', /extend the notice/],
+    ]) {
+      const passage = run(anchor);
+      await passage.evaluate(async element => {
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await passage.tap();
+      const decision = page.locator('.phone-thread:visible').filter({ hasText: anchor })
+        .getByRole('button', { name: action, exact: true });
+      await decision.waitFor();
+      await decision.scrollIntoViewIfNeeded();
+      const position = await decision.evaluate(async button => {
+        let previous;
+        let frames = 0;
+        for (let frame = 0; frame < 120; frame += 1) {
+          await new Promise(requestAnimationFrame);
+          const rect = button.getBoundingClientRect();
+          const x = rect.x + rect.width / 2;
+          const y = rect.y + rect.height / 2;
+          const current = `${x},${y},${scrollY}`;
+          frames = current === previous && button.contains(document.elementFromPoint(x, y)) ? frames + 1 : 0;
+          if (frames === 4) return { x, y };
+          previous = current;
+        }
+        throw new Error('Review decision did not settle in the touch viewport');
+      });
+      await page.touchscreen.tap(position.x, position.y);
+      await run(removed).waitFor({ state: 'detached' });
+    }
+    console.log('PASS tracked changes can be accepted and rejected with touch');
+
     await page.setViewportSize({ width: 320, height: 670 });
     const sample = await page.request.get(new URL('sample.docx', page.url()).href);
     assert.ok(sample.ok());

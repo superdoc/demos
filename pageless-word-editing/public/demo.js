@@ -203,13 +203,6 @@ window.addEventListener('pointerup', event => {
   });
 }, { capture: true });
 
-// Keep a touch review decision from moving focus away from the editor.
-demo.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'touch') return;
-  const action = event.target.closest('.comments-dialog button:is([data-comment-action="resolve"], [data-comment-action="reject"])');
-  if (action) event.preventDefault();
-});
-
 document.addEventListener('focusin', event => {
   if (event.target.matches('[data-sd-comment-text]')) queueThreadVisibility();
 });
