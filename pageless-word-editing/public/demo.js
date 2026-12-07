@@ -33,6 +33,7 @@ let activeThread;
 let activeThreadId;
 let dismissedThreadId;
 let dismissedThreadPress;
+let pendingReviewTap;
 let previousThreadHeight;
 let revealThread = false;
 let reviewFrame = 0;
@@ -179,6 +180,7 @@ threadMount.observe(get('editor'), {
 });
 
 window.addEventListener('pointerdown', event => {
+  pendingReviewTap = undefined;
   if (!dismissedThreadId || event.button !== 0) return;
   dismissedThreadPress = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
 }, { capture: true });
@@ -201,6 +203,26 @@ window.addEventListener('pointerup', event => {
     if (comment) editor.ui.comments.setActive(id);
     findOpenThread();
   });
+}, { capture: true });
+
+editorShell.addEventListener('click', async event => {
+  if (!phoneThread.matches || !event.isTrusted || event.detail === 0) return;
+  const anchor = event.target.closest('[data-track-change-id]');
+  const id = anchor?.getAttribute('data-track-change-id');
+  if (!id || dismissedThreadId === id) return;
+
+  const tap = { anchor, id };
+  pendingReviewTap = tap;
+  // The native card can be dropped as focus and the phone layout settle.
+  for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+  if (pendingReviewTap !== tap || !anchor.isConnected || dismissedThreadId === id || activeThreadId) return;
+
+  // Clear the stale active change before asking SuperDoc to reopen its card.
+  editor.ui.trackChanges.setActive(null);
+  await new Promise(requestAnimationFrame);
+  if (pendingReviewTap === tap && anchor.isConnected && dismissedThreadId !== id && !activeThreadId) {
+    editor.ui.trackChanges.setActive(id);
+  }
 }, { capture: true });
 
 document.addEventListener('focusin', event => {
