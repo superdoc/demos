@@ -161,6 +161,20 @@ function findOpenThread() {
     }
     return;
   }
+  const tap = pendingReviewTap;
+  if (!thread && tap && !tap.retried && activeThreadId === tap.id && performance.now() - tap.time < 450) {
+    tap.retried = true;
+    // Restore the native card if focus dropped it immediately after the tap.
+    requestAnimationFrame(() => {
+      if (pendingReviewTap !== tap || activeThreadId || dismissedThreadId === tap.id) return;
+      editor.ui.trackChanges.setActive(null);
+      requestAnimationFrame(() => {
+        if (pendingReviewTap === tap && !activeThreadId && dismissedThreadId !== tap.id) {
+          editor.ui.trackChanges.setActive(tap.id);
+        }
+      });
+    });
+  }
   if (activeThread !== thread) clearPhoneThread(activeThread);
   threadSize.disconnect();
   activeThread = thread;
@@ -205,24 +219,11 @@ window.addEventListener('pointerup', event => {
   });
 }, { capture: true });
 
-editorShell.addEventListener('click', async event => {
-  if (!phoneThread.matches || !event.isTrusted || event.detail === 0) return;
+editorShell.addEventListener('click', event => {
+  if (!phoneThread.matches || !event.isTrusted) return;
   const anchor = event.target.closest('[data-track-change-id]');
   const id = anchor?.getAttribute('data-track-change-id');
-  if (!id || dismissedThreadId === id) return;
-
-  const tap = { anchor, id };
-  pendingReviewTap = tap;
-  // The native card can be dropped as focus and the phone layout settle.
-  for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
-  if (pendingReviewTap !== tap || !anchor.isConnected || dismissedThreadId === id || activeThreadId) return;
-
-  // Clear the stale active change before asking SuperDoc to reopen its card.
-  editor.ui.trackChanges.setActive(null);
-  await new Promise(requestAnimationFrame);
-  if (pendingReviewTap === tap && anchor.isConnected && dismissedThreadId !== id && !activeThreadId) {
-    editor.ui.trackChanges.setActive(id);
-  }
+  pendingReviewTap = id && dismissedThreadId !== id ? { id, time: performance.now(), retried: false } : undefined;
 }, { capture: true });
 
 document.addEventListener('focusin', event => {
