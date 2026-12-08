@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
 import { DocumentService } from './document-service.js';
+import { createCollaborationServer } from './collaboration/create-server.js';
+import { createMemoryRoomStore } from './collaboration/storage/memory-room-store.js';
+import { Room } from './rooms/store.js';
 import { createReferenceAgentAdapter } from './reference-integration/agent/reference-agent-adapter.js';
 
 async function harness(t, changeMode = 'direct', prompt = 'Manage document references.') {
@@ -162,7 +165,81 @@ test('header and footer writes are scoped to their stories while body text still
   assert.match(footerXml, /<w:ins\b[^>]*>[\s\S]*?footer-review-123/);
   assert.match(footerXml, /<w:del\b[^>]*>[\s\S]*?UNCHANGED/);
   assert.match(footerXml, /<w:ins\b[^>]*>\s*<w:r>\s*<w:t[^>]*>Suggested footer wording/);
+});
 
+test('collaborating agents save tracked changes and comments under their chat names', { timeout: 60_000 }, async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-attribution-'));
+  const collaboration = createCollaborationServer({ roomStore: createMemoryRoomStore() });
+  const service = new DocumentService();
+  let room;
+  t.after(async () => {
+    await room?.closeAgentPresence();
+    await service.close();
+    await collaboration.destroy();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+  collaboration.configure({ address: '127.0.0.1', stopOnSignals: false });
+  await collaboration.listen(0);
+  const url = `ws://127.0.0.1:${collaboration.address.port}`;
+  await service.initialize();
+  const input = path.join(directory, 'input.docx');
+  await fs.copyFile(new URL('../assets/blank.docx', import.meta.url), input);
+  const document = await service.open({ id: 'attribution', filename: 'input.docx', path: input,
+    collaboration: { providerType: 'hocuspocus', url, documentId: 'attribution', roomMode: 'create' } });
+  room = new Room({ roomId: 'attribution', document,
+    openAgentHandle: (name) => service.openAgentHandle({ document, name, url, token: 'unused' }) });
+
+  const names = [];
+  let parentId;
+  for (const session of ['first', 'second']) {
+    let chatName;
+    const disconnect = room.connectAgentPresence(session, true, ({ name }) => { chatName = name; }, () => {});
+    try {
+      await room.withAgent(session, async (agentName) => {
+        assert.equal(agentName, chatName);
+        names.push(chatName);
+        const stream = document.createTextStream({ tag: session, changeMode: 'tracked' });
+        const text = `Suggested addition from the ${session} collaborator.`;
+        const edit = await stream.commit({ mode: 'append', anchor: null, text, changeMode: 'tracked' });
+        assert.equal(edit.success, true);
+        const adapter = await createReferenceAgentAdapter({ document, toolkit: service.getToolkit(),
+          prompt: 'Explain the edit.', changeMode: 'tracked', agentName });
+        const comment = await adapter.execute('superdoc_perform_action', { action: 'add_comments',
+          selector: { kind: 'nodeId', nodeId: edit.receipt.paragraph.nodeId },
+          commentText: `Rationale from the ${session} collaborator.` });
+        assert.equal(comment.failed, false, JSON.stringify(comment.result));
+        const listed = await document.dispatch('superdoc_api_call', { operationId: 'doc.comments.list', args: {} });
+        if (!parentId) {
+          parentId = listed.items[0].commentId;
+        } else {
+          const editing = await createReferenceAgentAdapter({ document, toolkit: service.getToolkit(),
+            prompt: 'Reply to the first comment.', changeMode: 'direct', agentName });
+          const reply = await editing.execute('superdoc_api_call', { operationId: 'doc.comments.create',
+            args: { parentId, text: 'Reply from the second collaborator.', author: 'Agent' } });
+          assert.equal(reply.failed, false, JSON.stringify(reply.result));
+        }
+      });
+    } finally {
+      disconnect();
+    }
+  }
+  assert.notEqual(names[0], names[1]);
+  const output = path.join(directory, 'output.docx');
+  const listed = await document.dispatch('superdoc_api_call', { operationId: 'doc.comments.list', args: {} });
+  const authorsByComment = Object.fromEntries(listed.items.map(({ text, creatorName }) => [text, creatorName]));
+  assert.deepEqual(authorsByComment, {
+    'Rationale from the first collaborator.': names[0],
+    'Rationale from the second collaborator.': names[1],
+    'Reply from the second collaborator.': names[1],
+  });
+  await document.save(output);
+  const zip = await JSZip.loadAsync(await fs.readFile(output));
+  const body = await zip.file('word/document.xml').async('string');
+  const comments = await zip.file('word/comments.xml').async('string');
+  const trackedAuthors = new Set([...body.matchAll(/<w:ins [^>]*w:author="([^"]+)"/g)].map((match) => match[1]));
+  assert.deepEqual(trackedAuthors, new Set(names));
+  assert.deepEqual([...comments.matchAll(/<w:comment [^>]*w:author="([^"]+)"/g)].map((match) => match[1]).sort(),
+    [...names, names[1]].sort());
 });
 
 test('five-tool agent saves metadata in Reviewing mode and reads native lists successfully', { timeout: 60_000 }, async t => {

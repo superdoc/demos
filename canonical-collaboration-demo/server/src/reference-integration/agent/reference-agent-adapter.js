@@ -8,7 +8,7 @@ import { nonStreamingTextActions, requiresStreaming } from './streaming-policy.j
 const commentActions = new Set(['add_comments', 'comment_paragraphs', 'reply_to_comment', 'resolve_comments']);
 
 // Create one adapter per prompt. The host keeps its own model, agent loop, and UI.
-export async function createReferenceAgentAdapter({ document, toolkit, prompt, changeMode, showToolDiagnostics = true,
+export async function createReferenceAgentAdapter({ document, toolkit, prompt, changeMode, agentName, showToolDiagnostics = true,
   editingModeHint = 'Select Editing in your application and retry the remaining bibliography operation.' }) {
   if (!['direct', 'tracked'].includes(changeMode)) throw new Error('The host must supply direct or tracked change mode.');
   await document.waitForReferences();
@@ -16,7 +16,7 @@ export async function createReferenceAgentAdapter({ document, toolkit, prompt, c
   const bibliographyCreation = requestsBibliographyCreation(prompt);
   const progress = createRunProgress(createReferenceProgress(catalog), { showToolDiagnostics });
   const reviewingComments = changeMode === 'tracked'
-    ? '\n\nREVIEWING MODE: EXPLAIN EACH SUGGESTION\nAfter every proposed document edit, add a comment on the affected passage or paragraph with a brief user-facing rationale explaining why the change helps fulfill the request. Use superdoc_perform_action with action="add_comments", commentText containing one concise sentence, author="Agent", and an inspected selector for the affected block. Comments are annotations and must use changeMode="direct" even while document edits use tracked mode. The host enforces this automatically; do not ask the user to switch editing modes or authorize adding these comments. Earlier conversation claims that Reviewing mode prevents comments are outdated. Do not put the rationale in the document body or provide private internal reasoning. Add the comment immediately after each edit, including after a streamed paragraph finishes, before proceeding to another edit. Each distinct rationale needs its own comment; this overrides general SDK guidance to batch all add_comments calls. For a tracked header or footer edit, briefly explain the suggestion in your reply. Never attach an explanation to a body paragraph for a header or footer edit. Reference-library metadata and comments themselves do not need explanation comments. Do not claim an explanation comment was added unless the comment tool succeeded.'
+    ? '\n\nREVIEWING MODE: EXPLAIN EACH SUGGESTION\nAfter every proposed document edit, add a comment on the affected passage or paragraph with a brief user-facing rationale explaining why the change helps fulfill the request. Use superdoc_perform_action with action="add_comments", commentText containing one concise sentence, and an inspected selector for the affected block. Comments are annotations and must use changeMode="direct" even while document edits use tracked mode. The host enforces this automatically; do not ask the user to switch editing modes or authorize adding these comments. Earlier conversation claims that Reviewing mode prevents comments are outdated. Do not put the rationale in the document body or provide private internal reasoning. Add the comment immediately after each edit, including after a streamed paragraph finishes, before proceeding to another edit. Each distinct rationale needs its own comment; this overrides general SDK guidance to batch all add_comments calls. For a tracked header or footer edit, briefly explain the suggestion in your reply. Never attach an explanation to a body paragraph for a header or footer edit. Reference-library metadata and comments themselves do not need explanation comments. Do not claim an explanation comment was added unless the comment tool succeeded.'
     : '';
 
   async function execute(tool, arguments_, { onStarted = () => {}, dispatch = (tool, args, options) => document.dispatch(tool, args, options) } = {}) {
@@ -34,7 +34,16 @@ export async function createReferenceAgentAdapter({ document, toolkit, prompt, c
       if (['superdoc_perform_action', 'superdoc_stream_text'].includes(tool)) args.changeMode = changeMode;
       if (tool === 'superdoc_perform_action' && commentActions.has(args.action)) args.changeMode = 'direct';
       if (tool === 'superdoc_api_call') {
-        if (nativeCalls(args).some(call => requiresStreaming(nativeOperationId(call?.operationId), call?.args))) {
+        const calls = nativeCalls(args);
+        if (agentName) {
+          for (const call of calls) {
+            if (nativeOperationId(call?.operationId) !== 'doc.comments.create') continue;
+            // The agent's SDK session supplies the author for comments and replies.
+            if (!call.args || typeof call.args !== 'object') continue;
+            for (const field of ['author', 'authorId', 'authorEmail', 'authorImage', 'authorIdentity']) delete call.args[field];
+          }
+        }
+        if (calls.some(call => requiresStreaming(nativeOperationId(call?.operationId), call?.args))) {
           throw new Error('Body text must stream through superdoc_stream_text. Use an explicit header or footer story for native header or footer text edits.');
         }
       }

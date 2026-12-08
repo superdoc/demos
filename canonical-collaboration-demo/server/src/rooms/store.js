@@ -288,7 +288,7 @@ export class RoomStore {
       }
       const room = new Room({
         roomId, document,
-        openAgentHandle: config.collaborationAgent === 'on' && config.collaborationAgentPresence === 'on'
+        openAgentHandle: config.collaborationAgent === 'on'
           ? (name) => this.#documents.openAgentHandle({
             document,
             name,
