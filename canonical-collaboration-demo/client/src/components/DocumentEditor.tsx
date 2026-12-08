@@ -52,7 +52,8 @@ export const DocumentEditor = memo(function DocumentEditor({ room, mode, onActiv
   const presenceCount = useRef(0);
   const synced = useRef(false);
   const handleAwarenessUpdate = useCallback<NonNullable<SuperDocEditorProps['onAwarenessUpdate']>>(({ states }) => {
-    presenceCount.current = states.filter((state) => state.email !== 'document-service@demo.local').length;
+    // The demo reserves demo.local for SDK service and agent identities.
+    presenceCount.current = states.filter((state) => !state.email?.endsWith('@demo.local')).length;
     if (synced.current) onConnectedUsersChange(presenceCount.current);
   }, [onConnectedUsersChange]);
   const handleConnectionChange = useCallback<NonNullable<SuperDocEditorProps['onCollaborationConnectionChange']>>(({ state }) => {

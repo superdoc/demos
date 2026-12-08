@@ -395,6 +395,11 @@ test('the wider composer has a visible, centered drag grip', async ({ page }) =>
 
 test('“here” inserts a tracked suggestion between the characters at the document caret', async ({ page }) => {
   const { room, editor } = await openAtCaret(page, 'suggestion');
+  const chatAuthor = page.locator('.chat-history .message.assistant .message-role').first();
+  await expect(chatAuthor).toBeVisible();
+  const name = (await chatAuthor.textContent())!;
+  const selector = { kind: 'nodeId', nodeId: '' };
+  const commentText = 'This addition makes the instruction explicit.';
   await submit(page, room, {
     prompt: 'Add TRACKED here as a suggestion.',
     checkInput(input) {
@@ -407,13 +412,26 @@ test('“here” inserts a tracked suggestion between the characters at the docu
         assert.equal(cursor.target.start.blockId, cursor.address.nodeId);
         assert.deepEqual(cursor.target.end, cursor.target.start);
         assert.equal(cursor.target.start.offset, 'LEFT'.length);
+        selector.nodeId = cursor.address.nodeId;
       },
-    }, { tool: insertText('TRACKED') }],
+    }, { tool: insertText('TRACKED') }, {
+      tool: { name: 'superdoc_perform_action', args: { action: 'add_comments', selector, commentText } },
+    }, {
+      tool: { name: 'superdoc_api_call', args: { operationId: 'doc.comments.list', args: {} } },
+      checkResult(content) {
+        const { items } = JSON.parse(content);
+        assert.equal(items.find(({ text }: { text: string }) => text === commentText)?.creatorName, name);
+      },
+    }],
     answer: 'Added the suggestion at your caret.',
   });
   await expect(editor).toContainText('LEFTTRACKEDRIGHT');
   const { xml } = await exportDocument(room);
   expect(xml).toMatch(/LEFT<\/w:t>[\s\S]*?<w:ins\b[^>]*>[\s\S]*?>TRACKED<\/w:t>[\s\S]*?<\/w:ins>[\s\S]*?>RIGHT<\/w:t>/);
+  expect(xml).toContain(`w:author="${name}"`);
+  await page.getByRole('combobox', { name: 'Document mode' }).selectOption('suggesting');
+  await editor.getByText('TRACKED', { exact: true }).click();
+  await expect(page.locator('.comment-header .user-name').filter({ hasText: name }).first()).toBeVisible();
 });
 
 test('a selected-text prompt still edits the highlighted text', async ({ page }) => {

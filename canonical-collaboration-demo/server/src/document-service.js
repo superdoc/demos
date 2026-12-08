@@ -1,4 +1,5 @@
 import { createAgentToolkit, SuperDocClient } from '@superdoc/sdk';
+import { config } from './config.js';
 import { logEvent } from './logging.js';
 import { ReferenceDocument as Document, createReferenceToolkit, openReferenceDocument } from './reference-integration/index.js';
 
@@ -38,11 +39,15 @@ export class DocumentService {
   }
 
   openAgentHandle({ document, name, url, token }) {
+    const userId = `demo-agent-${encodeURIComponent(name)}`;
     return this.#client.open({
       doc: document.path,
+      userName: name,
+      userEmail: `${userId.toLowerCase()}@demo.local`,
+      userId,
       collaboration: {
         providerType: 'hocuspocus', url, documentId: document.id, roomMode: 'join', syncTimeoutMs: 90_000,
-        presence: { name, userId: `demo-agent-${encodeURIComponent(name)}`, color: '#8B5CF6' },
+        presence: config.collaborationAgentPresence === 'on' ? { name, userId, color: '#8B5CF6' } : false,
       },
     }, { timeoutMs: 150_000, collaborationAuth: { type: 'token', token } });
   }

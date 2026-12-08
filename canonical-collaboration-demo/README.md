@@ -8,7 +8,7 @@ The demo follows the published stable releases: `@superdoc/sdk` 2.31.0, `superdo
 
 Open the same room URL in two browser sessions. Each session gets a private chat and a randomly assigned plant or tree name, such as Willow, Lavender, or Chrysanthemum. Names are unique within the room and stay with the session when you reload in the same tab. The top bar stacks the browser user count above the agent count. Each open chat or running request counts once, and a closed chat drops out when its last request finishes.
 
-With `COLLABORATION_AGENT=on` and `COLLABORATION_AGENT_PRESENCE=on`, the server opens a dedicated SuperDoc SDK handle when an agent first works on the document. The handle joins the shared Hocuspocus room and publishes the agent’s name on a purple cursor. Native presence follows edits, including incremental streamed text. Closing the chat releases its handle once its work finishes. The room’s primary SDK handle owns the shared document lifecycle. Turning off cursor presence leaves private chat and its connection count available.
+With `COLLABORATION_AGENT=on`, the server opens a dedicated SuperDoc SDK handle when an agent first works on the document. The handle joins the shared Hocuspocus room and uses the agent’s chat name to author tracked changes and comments. With `COLLABORATION_AGENT_PRESENCE=on`, the same name appears on a purple cursor that follows edits, including incremental streamed text. Closing the chat releases its handle once its work finishes. The room’s primary SDK handle owns the shared document lifecycle.
 
 `npm run test:browser --prefix client` tests the built frontend and real demo backend in Chromium with a local OpenAI-compatible stub. The suite covers separate chats, named cursors and connection counts during collaborative edits, selection and caret prompts, image and file attachments, and hands-free voice mode. Run `make install` first. The tests use ports 18000 and 18173 and need no model key. Run `npm run test:browser --prefix client -- agent-composer.spec.ts` to run only the composer scenarios.
 
@@ -269,7 +269,7 @@ Document content travels through Hocuspocus. The browser posts to the room statu
 | `COLLABORATION_API` | `on` | Set to `off` to run only the collaboration WebSocket, persistence, auth, and optional DOCX autosave. |
 | `COLLABORATION_CLIENT` | `on` | Set to `off` to skip the bundled React client in `make dev` and the root build. |
 | `COLLABORATION_AGENT` | `on` | Set to `off` to omit the OpenAI agent worker and its job routes/UI. Requires the API when enabled. |
-| `COLLABORATION_AGENT_PRESENCE` | `on` | Set to `off` to skip per-agent SDK cursor handles. Private chats and their connection count remain available. |
+| `COLLABORATION_AGENT_PRESENCE` | `on` | Set to `off` to hide agent cursors. Private chats, the agent count, and named document attribution remain available. |
 | `COLLABORATION_AUTH` | `none` | Set to `example-token` to require signed WebSocket credentials. This gates the WebSocket but is not application login: the demo token endpoint trusts its submitted user ID. |
 | `COLLABORATION_AUTH_SECRET` | none | JWT signing secret of at least 32 characters; required for `example-token` auth. |
 | `COLLABORATION_STORAGE` | `memory` | Use `file` to persist binary Yjs room state across room expiry and process restarts. |
