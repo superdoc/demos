@@ -204,7 +204,7 @@ const collaborationRoutes = [
 ];
 for (const route of collaborationRoutes) app.route(route);
 
-await app.listen({ host: '0.0.0.0', port: config.port });
+await app.listen({ host: process.env.LISTEN_HOST ?? '0.0.0.0', port: config.port });
 logEvent('api', 'service.ready', { port: config.port });
 
 const cleanup = config.collaborationApi === 'off' ? null : setInterval(async () => {

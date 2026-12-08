@@ -1,0 +1,5 @@
+### Browser interaction contract
+
+- **Attachments.** Clicking the **Add attachment** button opens a visible accessible group with `role="group"` and `aria-label="Attachment type"`. Put real **Image** and **File** buttons inside that group. The **File** button opens the native file chooser and accepts Markdown, TXT, and DOCX. After picking a file, display its filename in the composer before sending.
+- **References.** Clicking **References** switches to a visible group of reference controls with `role="toolbar"` and `aria-label="References toolbar"`. Expose a **Home** button while that toolbar is active. Clicking **Home** restores the original editing toolbar and exposes the **References** button again.
+- **Composer.** In either **Agent is editing** or **Agent is reviewing**, **Shift+Enter** inserts a newline into the prompt without submitting. Preserve the full multiline draft. When the agent is available and idle, enable the actual **Send** button as soon as the draft contains non-whitespace text. An empty draft keeps **Send** disabled.

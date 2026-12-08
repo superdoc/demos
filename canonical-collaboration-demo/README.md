@@ -14,6 +14,14 @@ With `COLLABORATION_AGENT=on` and `COLLABORATION_AGENT_PRESENCE=on`, the server 
 
 To preview the agent panel without a model key, run `COLLABORATION_AGENT=off VITE_COLLABORATION_AGENT=on make dev`. You can compose a prompt; Send remains disabled with a configuration message until the backend agent is enabled.
 
+### Live agent evaluations
+
+Run `npm ci --prefix server`, then run `npm run eval:agent` from this directory with `OPENAI_API_KEY` in the environment. The command starts a temporary loopback backend and sends synthetic prompts to OpenAI with `gpt-5.5` at medium reasoning. It checks agent replies and exported DOCX content, formatting, and revisions. It uses paid API calls and runs separately from the server and browser test suites.
+
+Each scenario gets a new room and private chat. The suite reports each completed turn and exits nonzero if any scenario fails. To rerun a single case, use `node --test --test-name-pattern='cursor insertion' tests/live-agent.eval.mjs`.
+
+Set `AGENT_EVAL_MODEL` to compare an alternative document agent model. Set `AGENT_EVAL_BASE_URL` to evaluate an already running compatible backend. That backend must allow synthetic room creation and deletion and advertise the expected model on the document endpoint.
+
 ## Architecture
 
 ```mermaid
