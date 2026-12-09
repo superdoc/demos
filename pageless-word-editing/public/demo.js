@@ -26,6 +26,7 @@ function demoEvent(action, capability = 'document') {
 document.querySelector('[data-demo-build]').addEventListener('click', event => {
   if (event.isTrusted) demoEvent('build_opened', 'document');
 });
+
 const threadSpace = get('thread-space');
 const editorShell = get('editor').parentElement;
 const phoneThread = matchMedia('(max-width: 767px), (pointer: coarse) and (orientation: landscape) and (max-width: 950px) and (max-height: 500px)');
@@ -381,11 +382,21 @@ try {
       comments: { layout: 'inline' },
     },
     onReady: ({ superdoc }) => {
-      if (!sampleReady) demoEvent('ready');
+      const firstReady = !sampleReady;
       sampleReady = true;
+      if (firstReady) demoEvent('ready');
       status.hidden = true;
       bindSelectionTools(superdoc);
       setEnabled(!busy);
+
+      if (firstReady && location.hash === '#build-this') {
+        // Give the mounted editor a paint before using the section's new position.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (location.hash === '#build-this') get('build-this').scrollIntoView({ block: 'start' });
+          });
+        });
+      }
     },
     onTrackedChangeBubbleAccept: () => demoEvent('task_succeeded', 'review'),
     onTrackedChangeBubbleReject: () => demoEvent('task_succeeded', 'review'),

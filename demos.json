@@ -78,6 +78,7 @@
     "description": "Review a tracked edit, reply to a comment, and export the DOCX. Web Layout lets the document reflow on a phone.",
     "screenshot": "pageless-word-editing-poster-v1.png",
     "liveDemoUri": "/pageless-word-editing/",
+    "buildSection": "build-this",
     "sourceUri": "https://github.com/superdoc/demos/tree/main/pageless-word-editing",
     "packageDirectory": "pageless-word-editing",
     "localSourceDirectory": "pageless-word-editing",

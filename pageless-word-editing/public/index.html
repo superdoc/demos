@@ -26,6 +26,8 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@superdoc/docx-engine@DOCX_ENGINE_BUILD_VERSION/dist-cdn/docx-engine.es.js" crossorigin="anonymous">
   <link rel="stylesheet" href="./vendor/superdoc.min.css">
   <link rel="stylesheet" href="./demo.css">
+  <link rel="stylesheet" href="./build-prompt.css">
+  <script src="./build-prompt.js" defer></script>
   <script src="./vendor/superdoc.min.js" defer></script>
   <script src="./mobile-controls.js" defer></script>
   <script src="./demo.js" defer></script>
@@ -34,7 +36,10 @@
   <header class="masthead">
     <div class="shell nav">
       <a class="brand" href="https://www.superdoc.dev/"><img src="./brand/superdoc.webp" alt="" width="27" height="30">SuperDoc</a>
-      <a class="nav-link" href="#build-this" data-demo-build>Build this <span aria-hidden="true">↓</span></a>
+      <nav class="nav-links" aria-label="Demo navigation">
+        <a class="nav-link" href="/">More Demos</a>
+        <a class="nav-link" href="#build-this" data-demo-build>Build this <span aria-hidden="true">↓</span></a>
+      </nav>
     </div>
   </header>
   <main class="shell">
@@ -107,18 +112,20 @@
       </div>
       <div class="configuration">
         <span>Runs SuperDoc SUPERDOC_BUILD_VERSION</span>
-        <a href="./example.md">Read the setup</a>
-        <a href="./demo.js">View the running demo code</a>
-        <a href="./mobile-controls.js">View the touch controls</a>
+        <a href="./build-prompt.md" aria-haspopup="dialog" data-build-prompt>View build prompt</a>
+        <a href="./setup.html">Read the setup</a>
+        <a href="https://github.com/superdoc/demos/blob/main/pageless-word-editing/public/demo.js">View the running demo code</a>
+        <a href="https://github.com/superdoc/demos/blob/main/pageless-word-editing/public/mobile-controls.js">View the touch controls</a>
         <a href="https://github.com/superdoc/demos/tree/main/pageless-word-editing">Get the full demo project</a>
       </div>
     </section>
     <footer>
       <a href="./sample.docx">Download the original sample</a>
-      <a href="./example.md">Markdown setup</a>
+      <a href="./example.md" download>Download Markdown</a>
       <a href="https://www.superdoc.dev/solutions/docx-editor">Explore the SuperDoc DOCX editor</a>
       <span>Your DOCX opens locally in this browser. Download a copy to keep your edits.</span>
     </footer>
   </main>
+  <!-- BUILD_PROMPT_DIALOG -->
 </body>
 </html>

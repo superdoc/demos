@@ -35,11 +35,11 @@ const editor = new SuperDoc({
 });
 ```
 
-The live demo runs SuperDoc SUPERDOC_BUILD_VERSION. In the [demo source](https://demos.superdoc.dev/pageless-word-editing/demo.js), find `bindSelectionTools` for a working implementation. It observes the selection, captures the document target with `ui.selection.capture()`, and positions actions using `ui.viewport.getRect()`. It runs formatting with `ui.commands.execute()`.
+The live demo runs SuperDoc SUPERDOC_BUILD_VERSION. In the [demo source](https://github.com/superdoc/demos/blob/main/pageless-word-editing/public/demo.js), find `bindSelectionTools` for a working implementation. It observes the selection, captures the document target with `ui.selection.capture()`, and positions actions using `ui.viewport.getRect()`. It runs formatting with `ui.commands.execute()`.
 
-The [demo source](https://demos.superdoc.dev/pageless-word-editing/demo.js) uses the phone’s visual viewport to keep the native review sheet above the on-screen keyboard.
+The [demo source](https://github.com/superdoc/demos/blob/main/pageless-word-editing/public/demo.js) uses the phone’s visual viewport to keep the native review sheet above the on-screen keyboard.
 
-The [touch controls](https://demos.superdoc.dev/pageless-word-editing/mobile-controls.js) use the homepage’s range handling and native typing assistance. The floating **More** button opens the editor’s context menu. Holding selected text also opens the same menu on touch screens.
+The [touch controls](https://github.com/superdoc/demos/blob/main/pageless-word-editing/public/mobile-controls.js) use the homepage’s range handling and native typing assistance. The floating **More** button opens the editor’s context menu. Holding selected text also opens the same menu on touch screens.
 
 - [Make the DOCX reflow](https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content)
 - [Position a floating toolbar beside the selection](https://docs.superdoc.dev/editor/custom-ui/selection-reference/)

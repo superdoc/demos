@@ -24,6 +24,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-
 .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 750; letter-spacing: -.055em; font-size: 1.4rem; }
 .brand img { display: block; object-fit: contain; }
+.nav-links { display: flex; align-items: center; gap: clamp(10px, 2vw, 24px); }
 .nav-link { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; font-weight: 650; font-size: .875rem; }
 .intro { padding: clamp(44px, 7vw, 88px) 0 clamp(28px, 4vw, 45px); }
 h1 { font-size: clamp(2.75rem, 6.2vw, 5.1rem); font-weight: 740; letter-spacing: -.065em; line-height: 1.04; margin: 0; text-wrap: balance; }
@@ -130,6 +131,13 @@ footer span { color: var(--body); }
 }
 .selection-tools button:hover, .selection-tools button:focus-visible { background: #294672; }
 .section-lead { max-width: 64ch; margin: 0 0 22px; color: var(--body); line-height: 1.6; }
+.setup-guide { max-width: 760px; padding-block: clamp(32px, 6vw, 68px); line-height: 1.65; }
+.setup-guide h1 { font-size: clamp(2.2rem, 6vw, 3.75rem); }
+.setup-guide h2, .setup-guide h3 { margin: 1.6em 0 .5em; line-height: 1.25; }
+.setup-guide p, .setup-guide li { color: var(--body); }
+.setup-guide code { padding: .12em .3em; border-radius: 4px; background: #edf2fb; color: #163b88; }
+.setup-guide pre { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #f6f8fc; overflow: auto; }
+.setup-guide pre code { padding: 0; background: transparent; }
 .build-section { align-items: start; scroll-margin-top: 24px; }
 .build-links { padding-left: 20px; line-height: 1.8; }
 #thread-space { height: 0; }

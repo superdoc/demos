@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { mkdirSync } = require('node:fs');
 const { chromium, devices } = require(process.env.DEMO_PLAYWRIGHT_MODULE || 'playwright');
+const demoUrl = process.env.DEMO_BASE_URL || 'http://127.0.0.1:8746/';
 
 async function verifyTouch() {
   mkdirSync('proof', { recursive: true });
@@ -9,7 +10,7 @@ async function verifyTouch() {
   try {
     const page = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 320, height: 670 }, hasTouch: true });
     page.setDefaultTimeout(12000);
-    await page.goto(process.env.DEMO_BASE_URL || 'http://127.0.0.1:8746/');
+    await page.goto(demoUrl);
     await page.locator('#export:enabled').waitFor();
     const target = page.locator('.ts-web .superdoc-text-run').filter({ hasText: /^Statement/ }).first();
     const menu = page.getByRole('menu');
@@ -264,6 +265,31 @@ sys.stdout.buffer.write(output.getvalue())
     assert.equal(await page.locator('#try-selection').isVisible(), true);
     assert.equal(documentRequests.length, 0, 'Opening or exporting a local DOCX must not upload it');
     console.log('PASS local DOCX file picker and round trip, invalid-file recovery, and sample reset');
+
+    const buildPage = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 393, height: 670 } });
+    await buildPage.addInitScript(() => {
+      // Verify the jump without relying on the browser to preserve scroll across layout changes.
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.overflowAnchor = 'none';
+      }, { once: true });
+    });
+    const { promise: sampleHeld, resolve: releaseSample } = Promise.withResolvers();
+    await buildPage.route('**/sample.docx', async route => {
+      await sampleHeld;
+      await route.continue();
+    });
+    const buildUrl = new URL(demoUrl);
+    buildUrl.hash = 'build-this';
+    await buildPage.goto(buildUrl.href, { waitUntil: 'domcontentloaded' });
+    const buildHeadingAtTop = () => {
+      const { top } = document.querySelector('#build-this h2').getBoundingClientRect();
+      return top >= 0 && top < 100;
+    };
+    await buildPage.waitForFunction(buildHeadingAtTop, null, { timeout: 5000 });
+    releaseSample();
+    await buildPage.locator('#export:enabled').waitFor();
+    await buildPage.waitForFunction(buildHeadingAtTop, null, { timeout: 5000 });
+    console.log('PASS Build this stays in view after the delayed sample opens');
   } finally {
     await browser.close();
   }
