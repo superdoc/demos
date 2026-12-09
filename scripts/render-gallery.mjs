@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readBuildCommand, renderBuildDialog } from "./build-this.mjs";
 import { assertExceptionVersion, versionExceptions } from "./demo-version-policy.mjs";
+import { renderBuildPrompt } from "../pageless-word-editing/render-build-prompt.mjs";
 
 const defaultRoot = path.resolve(import.meta.dirname, "..");
 
@@ -14,7 +15,7 @@ const escapeHtml = (value) => String(value)
 
 const replaceSection = (html, name, content) => html.replace(
   new RegExp(`(<!-- ${name}:START -->)[\\s\\S]*?(<!-- ${name}:END -->)`),
-  `$1\n${content}\n      $2`,
+  (_, start, end) => `${start}\n${content}\n      ${end}`,
 );
 
 export async function renderGallery({ mode, output, root = defaultRoot }) {
@@ -40,6 +41,8 @@ export async function renderGallery({ mode, output, root = defaultRoot }) {
   const ids = manifest.map((demo) => demo.id);
   if (new Set(ids).size !== ids.length) throw new Error("Demo ids must be unique");
   const visibleDemos = manifest.filter((demo) => !demo.hidden);
+  const pagelessDemo = visibleDemos.find((demo) => demo.id === "pageless-word-editing");
+  const pagelessRoute = pagelessDemo && escapeHtml(pagelessDemo.liveDemoUri);
   const exceptions = versionExceptions(manifest);
   const buildCommands = new Map(await Promise.all(visibleDemos.filter((demo) => demo.buildCommandSource)
     .map(async (demo) => [demo.id, await readBuildCommand(root, demo)])));
@@ -78,14 +81,19 @@ export async function renderGallery({ mode, output, root = defaultRoot }) {
     const video = demo.video
       ? `<video class="card-video" muted loop playsinline preload="metadata"><source src="/${escapeHtml(demo.video)}" type="video/mp4"></video>`
       : "";
-    const buildButton = buildCommands.has(demo.id)
+    const buildAction = buildCommands.has(demo.id)
       ? `<button class="build-app-button" type="button" data-build-dialog="build-${escapeHtml(demo.id)}">Build this</button>`
+      : demo.buildSection
+        ? `<a class="build-app-button" href="${escapeHtml(liveUri)}#${escapeHtml(demo.buildSection)}">Build this</a>`
+        : "";
+    const promptLink = demo === pagelessDemo
+      ? `<span aria-hidden="true">|</span><a href="${pagelessRoute}build-prompt.md" aria-haspopup="dialog" data-build-prompt>Prompt</a>`
       : "";
     return `      <article class="demo-slide${index === 0 ? " active" : ""}">
         <div class="demo-card">
           <a class="card-main-link" href="${escapeHtml(liveUri)}" aria-label="Open ${escapeHtml(demo.title)} demo"></a>
           <div class="card-media"><img class="card-poster" src="/${escapeHtml(demo.screenshot)}" alt="${escapeHtml(demo.title)} demo preview">${video}</div>
-          <div class="card-body"><h2>${escapeHtml(demo.title)}</h2><p>${escapeHtml(demo.description)}</p><div class="card-footer"><div class="card-actions"><a href="${escapeHtml(liveUri)}">Live demo</a><span>|</span><a href="${escapeHtml(demo.sourceUri)}" target="_blank" rel="noopener noreferrer">Source</a>${buildButton}</div></div></div>
+          <div class="card-body"><h2>${escapeHtml(demo.title)}</h2><p>${escapeHtml(demo.description)}</p><div class="card-footer"><div class="card-actions"><a href="${escapeHtml(liveUri)}">Live demo</a><span>|</span><a href="${escapeHtml(demo.sourceUri)}" target="_blank" rel="noopener noreferrer">Source</a>${promptLink}${buildAction}</div></div></div>
         </div>
       </article>`;
   }).join("\n");
@@ -93,8 +101,14 @@ export async function renderGallery({ mode, output, root = defaultRoot }) {
   let html = await readFile(path.join(root, "dist-landing", "index.html"), "utf8");
   html = replaceSection(html, "DEMO_BACKGROUNDS", backgrounds);
   html = replaceSection(html, "DEMO_CARDS", cards);
-  html = replaceSection(html, "BUILD_DIALOGS", visibleDemos.filter((demo) => buildCommands.has(demo.id))
-    .map((demo) => renderBuildDialog(demo, buildCommands.get(demo.id))).join("\n"));
+  const dialogs = visibleDemos.filter((demo) => buildCommands.has(demo.id))
+    .map((demo) => renderBuildDialog(demo, buildCommands.get(demo.id)));
+  if (pagelessDemo) {
+    dialogs.push(await renderBuildPrompt(path.join(root, pagelessDemo.packageDirectory, "public", "build-prompt.md")));
+    html = html.replace("<!-- PAGELESS_PROMPT_ASSETS -->", () =>
+      `<link rel="stylesheet" href="${pagelessRoute}build-prompt.css">\n  <script src="${pagelessRoute}build-prompt.js" defer></script>`);
+  }
+  html = replaceSection(html, "BUILD_DIALOGS", dialogs.join("\n"));
   html = html.replace(
     /SuperDoc v\d+\.\d+\.\d+(?:[-+][\w.-]+)?/,
     `SuperDoc v${versions[0]}`,
