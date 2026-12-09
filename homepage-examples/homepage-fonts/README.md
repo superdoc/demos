@@ -6,7 +6,7 @@ Inspect requested and rendered families, then load an explicit Arial to Carlito 
 
 Requires Node.js 22 or newer. `npm install` then `npm run dev`. Vite opens the demo in your browser. If it does not, add `/examples/fonts/` to the local address Vite prints. To check and build the project, run `npm run check` and `npm run build`.
 
-Browser editor: 2.36.0. Direct dependencies are pinned in package.json.
+Browser editor: 2.39.0. Direct dependencies are pinned in package.json.
 
 ## Try it
 

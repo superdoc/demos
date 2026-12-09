@@ -10,7 +10,7 @@
     "start": "node examples/review-server/main.mjs"
   },
   "dependencies": {
-    "@superdoc/sdk": "2.33.0",
+    "@superdoc/sdk": "2.36.0",
     "openai": "6.32.0"
   }
 }
