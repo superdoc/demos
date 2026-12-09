@@ -60,6 +60,12 @@ jobs:
         with:
           node-version: 22
       - run: node --test scripts/*.test.mjs
+      - name: Check committed demo versions can deploy
+        if: github.event_name == 'pull_request'
+        env:
+          DEPLOY_CURRENT: 'true'
+          DRY_RUN: 'true'
+        run: node scripts/check-superdoc-release.mjs
 
   typecheck-build:
     name: Typecheck & build - ${{ matrix.demo }}

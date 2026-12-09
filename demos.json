@@ -81,7 +81,6 @@
     "buildSection": "build-this",
     "sourceUri": "https://github.com/superdoc/demos/tree/main/pageless-word-editing",
     "packageDirectory": "pageless-word-editing",
-    "localSourceDirectory": "pageless-word-editing",
-    "versioned": false
+    "localSourceDirectory": "pageless-word-editing"
   }
 ]
