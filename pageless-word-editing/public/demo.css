@@ -84,6 +84,8 @@ footer { display: flex; flex-wrap: wrap; gap: 12px 24px; border-top: 1px solid #
 .intro h1 { max-width: 17ch; font-size: clamp(2.45rem, 6vw, 4.7rem); }
 .intro p { max-width: 63ch; }
 .intro .layout-config { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 12px; font-size: .875rem; }
+.intro .javascript-notice { width: fit-content; padding: .65rem .85rem; border-radius: 8px; background: #eef4ff; color: var(--blue-dark); font-size: 1rem; }
+.intro noscript .nav-link { font-size: clamp(.9375rem, 4vw, 1rem); }
 .layout-config code { padding: 3px 7px; border-radius: 5px; background: #edf2fb; color: #163b88; overflow-wrap: anywhere; }
 
 .file-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }

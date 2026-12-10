@@ -6,9 +6,56 @@
     <meta name="theme-color" content="#f8fafd" />
     <link rel="icon" href="data:," />
     <title>Version history · SuperDoc</title>
+    <style>
+      .version-history-introduction {
+        box-sizing: border-box;
+        width: min(42rem, calc(100% - 3rem));
+        margin: clamp(2.5rem, 10vw, 6.5rem) auto;
+        color: #172746;
+        font: 1rem/1.55 system-ui, sans-serif;
+      }
+      .version-history-introduction h1 {
+        margin: 0 0 .5rem;
+        font-size: clamp(1.75rem, 5vw, 2.5rem);
+        line-height: 1.1;
+        letter-spacing: -.035em;
+      }
+      .version-history-introduction p { margin: 0; color: #485975; }
+      .version-history-introduction noscript p {
+        margin-top: 1rem;
+        padding: .65rem .85rem;
+        border-radius: 8px;
+        background: #eef4ff;
+        color: #24498e;
+      }
+      .version-history-introduction nav { display: flex; gap: clamp(.5rem, 3vw, 1.25rem); margin-top: 1rem; }
+      .version-history-introduction a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: #214aa2;
+        font-size: clamp(.9375rem, 4vw, 1rem);
+        font-weight: 650;
+        text-decoration: underline;
+        text-underline-offset: .2em;
+        white-space: nowrap;
+      }
+      .version-history-introduction a:focus-visible { outline: 2px solid #2e65dc; outline-offset: 3px; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="version-history-introduction" aria-label="Version History demo introduction">
+        <h1>Version History</h1>
+        <p>Edit a Word document together, save versions, and review who changed what.</p>
+        <noscript><p>Enable JavaScript to use the interactive demo.</p></noscript>
+        <nav aria-label="Version History resources">
+          <a href="https://github.com/superdoc/demos/tree/main/version-history#run-locally">Source &amp; setup</a>
+          <a href="https://docs.superdoc.dev/">Docs</a>
+          <a href="https://demos.superdoc.dev/">More demos</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

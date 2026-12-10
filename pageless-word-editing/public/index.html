@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./vendor/superdoc.min.css">
   <link rel="stylesheet" href="./demo.css">
   <link rel="stylesheet" href="./build-prompt.css">
+  <noscript><style>.demo, .interactive-demo-copy { display: none; }</style></noscript>
   <script src="./build-prompt.js" defer></script>
   <script src="./vendor/superdoc.min.js" defer></script>
   <script src="./mobile-controls.js" defer></script>
@@ -45,8 +46,16 @@
   <main class="shell">
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Pageless Word editing</h1>
-      <p>Edit a DOCX without page breaks getting in the way. SuperDoc Web Layout reflows the document to fit your screen. Try the sample below or open your own Word file.</p>
+      <p>Edit a DOCX without page breaks getting in the way. SuperDoc Web Layout reflows the document to fit your screen. <span class="interactive-demo-copy">Try the sample below or open your own Word file.</span></p>
       <p class="layout-config"><a href="https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content">Enable Web Layout</a> <code>viewOptions: { layout: 'web' }</code></p>
+      <noscript>
+        <p class="javascript-notice">Enable JavaScript to use the interactive demo.</p>
+        <nav class="nav-links" aria-label="Pageless Word Editing resources">
+          <a class="nav-link" href="./setup.html">Source &amp; setup</a>
+          <a class="nav-link" href="https://docs.superdoc.dev/editor/built-in-ui/responsive-layout/#reflow-document-content">Docs</a>
+          <a class="nav-link" href="/">More demos</a>
+        </nav>
+      </noscript>
     </section>
     <section class="demo" aria-label="Try pageless Word editing">
       <div class="demo-bar">
