@@ -1,0 +1,23 @@
+{
+  "name": "superdoc-fonts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite --open /examples/fonts/",
+    "build": "vite build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "superdoc": "2.39.0",
+    "fflate": "0.8.3",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "typescript": "5.8.3"
+  }
+}

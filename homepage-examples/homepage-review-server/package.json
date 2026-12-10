@@ -1,0 +1,16 @@
+{
+  "name": "superdoc-review-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node examples/review-server/main.mjs"
+  },
+  "dependencies": {
+    "@superdoc/sdk": "2.36.0",
+    "openai": "6.32.0"
+  }
+}

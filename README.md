@@ -30,6 +30,10 @@ Template-field workflow built with SuperDoc's public Document API v2.
 
 **Stack**: Vue, SuperDoc
 
+### [Website examples](./homepage-examples)
+
+Runnable projects from the SuperDoc website, including tracked-change review, Word templates and the 1,000-page agreement. Each project has its own setup.
+
 ## Running a Demo
 
 Install, build, and run the local gallery and collaboration backend:

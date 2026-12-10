@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect DOCX font resolution | SuperDoc example</title>
+<meta name="description" content="Inspect the fonts a Word file requests, load Carlito and compare an explicit rendering substitution.">
+<link rel="canonical" href="https://www.superdoc.dev/examples/fonts/index.html">
+<link rel="alternate" type="text/markdown" href="https://www.superdoc.dev/examples/fonts.md">
+</head><body data-browser-example>
+<header><h1>Inspect DOCX font resolution</h1><p>See how your app can render a Word file when Arial is unavailable. Apply Carlito, then check that the exported DOCX still asks for Arial.</p>
+<div class="actions"><button id="substitute" type="button" disabled>Use Carlito for Arial</button><button id="reset" type="button" disabled>Remove substitution</button><button id="check-export" type="button" disabled>Check exported font names</button><button id="export" type="button" disabled>Export DOCX</button><output id="status" role="status">Opening document…</output></div>
+<div class="example-build-row"><a class="example-file-action" href="https://docs.superdoc.dev/editor/fonts/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></svg>Build this</a> <a href="https://www.superdoc.dev/examples/fonts.md">Read the source</a></div></header>
+<div id="toolbar"></div><main><div id="editor"></div><aside aria-label="Document font report"><h2>Requested and rendered fonts</h2><p>Compare each font the file requests with the font used for rendering.</p><div id="report" aria-live="polite"></div><output id="export-check" role="status"></output><p><a id="checked-download" download="font-checked.docx" hidden>Download checked DOCX</a></p><details><summary>Full font report</summary><pre id="raw-report" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px"></pre></details></aside></main>
+<script type="module" src="./main.ts"></script></body></html>
