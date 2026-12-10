@@ -8,7 +8,7 @@ function fixture({pathname='/custom-word-editor/',consent=true,host='demos.super
  const window={document,superdocAnalyticsOptOut:optOut,location:{hostname:host,pathname,search,hash,origin:'https://'+host,href:'https://'+host+pathname+search+hash,reload:()=>reloads++},navigator:{doNotTrack:dnt,globalPrivacyControl:gpc},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},addEventListener:(k,f)=>{listeners[k]=f;}};
  vm.runInNewContext(code,{window,document,URL,URLSearchParams,Date,Set,Map,setTimeout,clearTimeout});
  if(scripts[0])listeners.message?.({origin:'https://www.superdoc.dev',source:scripts[0].contentWindow,data:{channel:'superdoc-demo-analytics-v1',type:'ready'}});
- return {window,scripts,nodes,created,events:()=>events,emit:(detail)=>listeners['superdoc:demo']?.({detail}),withdraw:()=>{storage.set('superdoc_cookie_preferences',JSON.stringify({version:1,savedAt:Date.now(),analytics:false}));listeners.storage({key:'superdoc_cookie_preferences'});return reloads;}};
+ return {window,scripts,nodes,created,events:()=>events,emit:(detail)=>listeners['superdoc:demo']?.({detail}),documentOrigin:detail=>listeners['superdoc:demo-document-origin']?.({detail}),withdraw:()=>{storage.set('superdoc_cookie_preferences',JSON.stringify({version:1,savedAt:Date.now(),analytics:false}));listeners.storage({key:'superdoc_cookie_preferences'});return reloads;}};
 }
 test('production events are bounded and deduplicated, without private caller properties',()=>{const f=fixture();f.emit({action:'task_succeeded',capability:'review',prompt:'secret',room:'secret'});f.emit({action:'task_succeeded',capability:'review'});f.emit({action:'arbitrary',capability:'review'});assert.equal(f.scripts.length,1);assert.equal(f.events().filter(x=>x[2].action==='task_succeeded').length,1);assert.ok(!JSON.stringify(f.events()).includes('secret'));assert.equal(f.events()[0][2].page,'custom-word-editor');assert.equal(f.window.gtag,undefined);});
 for(const opts of [{consent:false},{consent:false,consentAgeDays:200},{optOut:true},{dnt:'1'},{gpc:true},{host:'preview.pages.dev'},{search:'?room=private'},{hash:'#token'},{search:'?demo_entry=private'}])test('no provider or events for '+JSON.stringify(opts),()=>{const f=fixture(opts);f.emit({action:'task_succeeded',capability:'document'});assert.equal(f.scripts.length,0);assert.equal(f.events().length,0);});
@@ -32,6 +32,30 @@ for(const demo of manifest){
 }
 test('unregistered future routes cannot silently acquire a vendor transport',()=>{
  const f=fixture({pathname:'/future-unregistered-example/'});assert.equal(f.scripts.length,0);assert.equal(f.events().length,0);
+});
+
+test('pageless review uses its own bounded identity, with entry and privacy controls',()=>{
+ const pathname='/pageless-word-editing/';
+ const f=fixture({pathname,search:'?demo_entry=homepage'});
+ f.emit({action:'task_succeeded',capability:'review',example:'pageless-word-editing',document:'PRIVATE'});
+ f.emit({action:'task_succeeded',capability:'review',example:'version-history'});
+ const events=f.events().filter(e=>e[2].action==='task_succeeded');
+ assert.equal(events.length,1);
+ assert.equal(events[0][2].entry,'homepage');
+ assert.equal(events[0][2].example_id,'pageless-word-editing');
+ assert.doesNotMatch(JSON.stringify(events),/PRIVATE/);
+  f.documentOrigin('visitor_file');
+  f.emit({action:'export_completed',capability:'document',filename:'PRIVATE'});
+  assert.ok(!f.events().some(e=>e[2].action==='export_completed'));
+  f.documentOrigin('builtin_example');
+  f.emit({action:'export_completed',capability:'document'});
+  assert.ok(f.events().some(e=>e[2].action==='export_completed'&&e[2].document_origin==='builtin_example'));
+ f.withdraw();
+  f.emit({action:'export_failed',capability:'document'});
+  assert.ok(!f.events().some(e=>e[2].action==='export_failed'));
+ for(const flags of [{dnt:'1'},{gpc:true},{hash:'#private'},{search:'?filename=private'}]){
+  assert.equal(fixture({pathname,...flags}).scripts.length,0);
+ }
 });
 
 for(const pathname of ['/',...manifest.map(d=>d.liveDemoUri)])for(const consent of [null,false,true]){

@@ -1,0 +1,1 @@
+{"name":"superdoc-pageless-word-editing","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"superdoc":"2.39.0"},"devDependencies":{"marked":"18.4.1"}}

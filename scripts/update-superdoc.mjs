@@ -38,6 +38,7 @@ const packages = [
   { directory: "custom-word-editor", manifest: "custom-word-editor/package.json", manager: "pnpm", dependencies: { superdoc: versions.superdoc } },
   { directory: "template-builder-document-api-v2-demo", manifest: "template-builder-document-api-v2-demo/package.json", manager: "pnpm", dependencies: { superdoc: versions.superdoc } },
   { directory: "version-history", manifest: "version-history/package.json", manager: "pnpm", dependencies: { superdoc: versions.superdoc } },
+  { directory: "pageless-word-editing", manifest: "pageless-word-editing/package.json", manager: "npm", dependencies: { superdoc: versions.superdoc } },
   {
     directory: "canonical-collaboration-demo/client",
     manifest: "canonical-collaboration-demo/client/package.json",

@@ -1,5 +1,5 @@
 import { installDemoAnalytics } from './install-demo-analytics.mjs';
-import { cp, mkdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { renderGallery } from "./render-gallery.mjs";
 import { assembleVersionHistory } from "./version-history-release.mjs";
@@ -33,6 +33,11 @@ await cp(
 );
 
 await renderGallery({ mode: "production", output: path.join(output, "index.html") });
+const canonicalOrigin = "https://demos.superdoc.dev";
+const links = ["/", ...manifest.filter(demo => !demo.hidden).map(demo => demo.liveDemoUri)];
+const xml = links.map(route => `  <url><loc>${new URL(route, canonicalOrigin).href.replaceAll("&", "&amp;")}</loc></url>`).join("\n");
+await writeFile(path.join(output, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xml}\n</urlset>\n`);
+await writeFile(path.join(output, "robots.txt"), `User-agent: *\nSitemap: ${canonicalOrigin}/sitemap.xml\n`);
 await collabAssets(output);
 // Attach the version-history API and WebSocket proxy to the static release.
 await assembleVersionHistory({ output, backendUrl: process.env.VERSION_HISTORY_BACKEND_URL });

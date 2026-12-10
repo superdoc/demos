@@ -43,7 +43,7 @@ test('converts a selected suggestion into a field', async ({ page }, testInfo) =
   await page.goto('/');
   await expect(page.getByRole('combobox', { name: 'File', exact: true })).toBeEnabled({ timeout: 30000 });
   await page.getByRole('combobox', { name: 'File', exact: true }).selectOption('new');
-  const editor = page.getByRole('textbox', { name: 'SuperDoc body (v2)' });
+  const editor = page.getByRole('textbox', { name: /^(SuperDoc body \(v2\)|Document editor)$/ }).first();
   await expect(page.getByText('untitled.docx', { exact: true })).toBeVisible();
   await expect(page.locator('[role="document"] p')).toHaveCount(1);
   await expect(page.locator('[role="document"] p')).toHaveText('');
@@ -73,7 +73,7 @@ test('explains when only part of a suggestion is selected', async ({ page }, tes
   await expect(page.getByText('untitled.docx', { exact: true })).toBeVisible();
   await expect(page.locator('[role="document"] p')).toHaveCount(1);
   await page.getByRole('combobox', { name: 'Document mode' }).selectOption('suggesting');
-  await page.getByRole('textbox', { name: 'SuperDoc body (v2)' }).click();
+  await page.getByRole('textbox', { name: /^(SuperDoc body \(v2\)|Document editor)$/ }).first().click();
   await page.keyboard.type('receiving_party');
   await expect(page.locator('[role="document"]')).toHaveText('receiving_party');
   for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowLeft');

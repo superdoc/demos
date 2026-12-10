@@ -14,7 +14,8 @@ const INLINE_COMMANDS = {
 const TOGGLES = new Set(['bold', 'italic', 'underline', 'strikethrough']);
 const CLEAR_KEYS = ['bold', 'italic', 'underline', 'strike', 'color', 'highlight', 'fontFamily', 'fontSize', 'vertAlign', 'smallCaps', 'caps', 'letterSpacing', 'dstrike'] as const;
 const TRACKED_CLEAR_KEYS = ['bold', 'italic', 'underline', 'strike', 'color', 'highlight', 'fontFamily', 'fontSize', 'vertAlign'] as const;
-const SELECTION_REASONS = new Set(['content-control-locked', 'range-selection-required', 'selection-required']);
+const CONTENT_CONTROL_LOCKED = 'content-control-locked';
+const SELECTION_REASONS = new Set([CONTENT_CONTROL_LOCKED, 'range-selection-required', 'selection-required']);
 const VERTICAL_COMMANDS = new Set(['subscript', 'superscript']);
 
 /** Shared toolbar routing: ordinary selections use SuperDoc UI; locked ranges use an atomic plan. */
@@ -53,7 +54,11 @@ export function useSelectionFormatting() {
     if (readOnly || pending) return false;
     const state = toolbar.commands[command];
     if (state?.enabled) return true;
-    return locked && state?.supported === true && !!state.reason && SELECTION_REASONS.has(state.reason);
+    if (!doc?.plan?.execute || !state?.supported || !state.reason) return false;
+    // The stock toolbar can report the lock before our async range lookup settles.
+    // Keep locally routed formatting clickable and let the planner resolve the range.
+    if (state.reason === CONTENT_CONTROL_LOCKED && (command in INLINE_COMMANDS || command === 'clear-formatting')) return true;
+    return locked && SELECTION_REASONS.has(state.reason);
   };
 
   const withPending = async (work: () => Promise<void>) => {

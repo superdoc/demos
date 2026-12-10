@@ -1,0 +1,9 @@
+.prompt-dialog { width: min(660px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: clamp(14px, 3vw, 24px); border: 1px solid #dce3ef; border-radius: 14px; background: white; color: #101b30; box-shadow: 0 16px 48px #101b3033; }
+.prompt-dialog::backdrop { background: #101b3080; }
+.prompt-heading, .prompt-actions { display: flex; align-items: center; gap: 12px; }
+.prompt-heading { justify-content: space-between; }
+.prompt-heading h2 { margin: 0; font-size: 1.3rem; }
+.prompt-dialog button { min-height: 44px; padding: 0 12px; border: 1px solid #dce3ef; border-radius: 8px; background: white; color: #101b30; font: 650 .875rem Inter, sans-serif; cursor: pointer; }
+.prompt-dialog textarea { width: 100%; max-height: 48dvh; margin: 12px 0; padding: 12px; border: 1px solid #dce3ef; border-radius: 8px; background: #f6f8fc; color: #101b30; font: 1rem/1.55 Inter, sans-serif; resize: vertical; }
+.prompt-actions { flex-wrap: wrap; color: #485975; font-size: .875rem; }
+#copy-build-prompt { background: #1243c7; color: white; }

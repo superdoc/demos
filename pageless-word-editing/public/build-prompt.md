@@ -1,0 +1,3 @@
+Build a small, browser-only demo of Pageless Word Editing with SuperDoc 2.38.0 and the supplied sample DOCX. Focus on the editor. Use Web Layout, a responsive toolbar, and a Wide/Narrow toggle to show text reflow. Let visitors open a local DOCX, reset to the sample, and download the edited file.
+
+On a phone, make a selected range adjustable with drag handles and give it quick formatting actions. Use the sample’s tracked change to demonstrate accepting or rejecting an edit and posting a reply in a bottom sheet. Closing a reply should return to its thread. Closing again should dismiss the thread and leave the passage visible. Serve it locally for testing.

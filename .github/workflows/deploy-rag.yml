@@ -123,6 +123,12 @@ jobs:
         working-directory: rag/apps/api
         run: bunx wrangler deploy --dry-run --outdir ../../../worker-dist
 
+      - name: Build Pageless Word Editing
+        working-directory: pageless-word-editing
+        run: |
+          npm ci
+          npm run build
+
       - name: Assemble release bundle
         env:
           VERSION_HISTORY_BACKEND_URL: ${{ vars.VERSION_HISTORY_BACKEND_URL }}

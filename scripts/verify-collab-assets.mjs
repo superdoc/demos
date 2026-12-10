@@ -22,7 +22,7 @@ export async function verifyCollabAssets({
   assets,
   origin = 'https://demos.superdoc.dev',
   fetchImpl = fetch,
-  attempts = 3,
+  attempts = 12,
   timeoutMs = 10_000,
   wait = sleep,
   log = console.log,
@@ -50,7 +50,8 @@ export async function verifyCollabAssets({
       } catch (error) {
         failure = error;
         log(`Asset verification ${attempt}/${attempts} ${pathname}: ${error.message}`);
-        if (attempt < attempts) await wait(3_000);
+        // A new hash can temporarily hit the Pages HTML fallback after upload.
+        if (attempt < attempts) await wait(5_000);
       }
     }
     throw new Error(`${pathname}: ${failure?.message}`);

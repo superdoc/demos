@@ -84,6 +84,21 @@ test('retries temporary delivery failures but fails persistent timeouts', async 
   }), /asset verification failed/);
 });
 
+test('waits for a new asset to propagate beyond the first three responses', async () => {
+  let calls = 0;
+  const delays = [];
+  await verifyCollabAssets({
+    assets,
+    wait: async (delay) => { delays.push(delay); },
+    log: () => {},
+    fetchImpl: async () => ++calls <= 3
+      ? new Response('<html>SPA fallback</html>', { headers: { 'content-type': 'text/html' } })
+      : javascript(),
+  });
+  assert.equal(calls, 4);
+  assert.deepEqual(delays, [5_000, 5_000, 5_000]);
+});
+
 test('reports all failed asset URLs and refuses an empty check', async () => {
   await assert.rejects(verifyCollabAssets({ ...options, assets: [...assets, { ...assets[0], pathname: '/collab/assets/app-other.js' }],
     fetchImpl: async () => new Response('missing', { status: 404 }),
