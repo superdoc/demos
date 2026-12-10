@@ -1,6 +1,7 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { assertExceptionVersion, dependencyUpdatePlan, readVersionPolicy } from "./demo-version-policy.mjs";
+import { updateWebsiteStarters, websiteStarterTargets } from "./website-starters.mjs";
 
 const { demos, exceptions } = await readVersionPolicy(process.cwd());
 
@@ -71,6 +72,8 @@ for (const entry of packages) {
   }
 
 }
+
+await updateWebsiteStarters(await websiteStarterTargets(process.cwd()), versions);
 
 if (collaborationException?.channel === "next") await writeFile("demos.json", `${JSON.stringify(demos, null, 2)}\n`);
 
