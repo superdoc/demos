@@ -16,3 +16,5 @@ These are the runnable projects behind SuperDoc's website editor and Build this 
 | [Fonts](./homepage-fonts) | Supply a web font while keeping the DOCX's logical font name. |
 
 The projects in this directory are covered by the accompanying AGPL license, carried forward from the source examples. The listed sample files are the same public inputs used by the website. The browser projects run locally. The server example requires your chosen OpenAI model and API key.
+
+The demos repository runs a load check for every project in CI. The browser checks wait for SuperDoc to open the sample documents. The server check opens its sample with the local SDK and needs no model or API key. The scheduled SuperDoc updater tracks the stable browser package and Node SDK versions independently and runs these checks before pushing a version bump.

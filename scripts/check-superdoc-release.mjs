@@ -1,19 +1,7 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { assertExceptionVersion, nextDependencyTargets, readVersionPolicy } from "./demo-version-policy.mjs";
-
-export function stableVersion(version) {
-  return typeof version === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version);
-}
-
-export function compareVersions(a, b) {
-  const left = a.split(".").map(BigInt);
-  const right = b.split(".").map(BigInt);
-  for (let i = 0; i < 3; i++) {
-    if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
-  }
-  return 0;
-}
+import { assertExceptionVersion, compareVersions, nextDependencyTargets, readVersionPolicy, stableVersion } from "./demo-version-policy.mjs";
+import { readStarterPin, websiteStarterTargets } from "./website-starters.mjs";
 
 export function decideRelease({ latest, deployed, installed }) {
   if (!stableVersion(latest)) return { update: false, reason: "npm latest is not a stable version" };
@@ -42,6 +30,26 @@ async function changedNextDependencies({ root, demos, deployedNext, fetchImpl })
     return manifest.dependencies?.[dependency] !== version || deployedNext?.[directory]?.[dependency] !== version;
   }));
   return changed.some(Boolean);
+}
+
+async function websiteStartersNeedUpdate(root, browserVersion, fetchImpl) {
+  const targets = await websiteStarterTargets(root);
+  const versions = new Map([["superdoc", browserVersion]]);
+  for (const target of targets) {
+    const { dependency, directory } = target;
+    if (!versions.has(dependency)) {
+      const response = await fetchImpl(`https://registry.npmjs.org/${encodeURIComponent(dependency)}/latest`, {
+        signal: AbortSignal.timeout(30_000), headers: { accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`npm latest registry for ${dependency} returned HTTP ${response.status}`);
+      versions.set(dependency, (await response.json()).version);
+    }
+    const current = await readStarterPin(target);
+    if (!stableVersion(current)) throw new Error(`${directory}: expected an exact stable ${dependency} pin`);
+    const latest = versions.get(dependency);
+    if (stableVersion(latest) && compareVersions(latest, current) > 0) return true;
+  }
+  return false;
 }
 
 export async function checkRelease({ env = process.env, root = process.cwd(), fetchImpl = fetch } = {}) {
@@ -83,9 +91,12 @@ export async function checkRelease({ env = process.env, root = process.cwd(), fe
     ? { update: true, reason: "Deploy current source regardless of the previous version marker" }
     : decideRelease({ latest, deployed, installed });
   if (!deployCurrent && !simulation && !decision.update && stableVersion(latest) && latest === deployed
-    && installed.every((version) => compareVersions(version, latest) <= 0)
-    && await changedNextDependencies({ root, demos, deployedNext: state.next, fetchImpl })) {
-    decision = { update: true, reason: "New npm Next release for an exception demo" };
+    && installed.every((version) => compareVersions(version, latest) <= 0)) {
+    if (await changedNextDependencies({ root, demos, deployedNext: state.next, fetchImpl })) {
+      decision = { update: true, reason: "New npm Next release for an exception demo" };
+    } else if (await websiteStartersNeedUpdate(root, latest, fetchImpl)) {
+      decision = { update: true, reason: "New stable npm version for a website starter" };
+    }
   }
   const result = { ...decision, version: latest, dry_run: dryRun, simulation };
   if (env.GITHUB_OUTPUT) {

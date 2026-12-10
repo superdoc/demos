@@ -14,6 +14,7 @@ const demos = filter
 
 export default defineConfig({
 	testDir: ".",
+	testIgnore: "**/website-starters/**",
 	fullyParallel: false,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,

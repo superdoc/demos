@@ -55,6 +55,15 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
     if (directory.endsWith('/client')) dependencies['@superdoc/react'] = '2.29.0';
     await writeFile(path.join(root, directory, 'package.json'), JSON.stringify({ name: directory, dependencies }));
   }
+  for (const [example, dependency, label] of [
+    ['homepage-editor', 'superdoc', 'Browser editor'],
+    ['homepage-review-server', '@superdoc/sdk', 'Node SDK'],
+  ]) {
+    const directory = path.join(root, 'homepage-examples', example);
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, 'package.json'), JSON.stringify({ dependencies: { [dependency]: '2.29.0' } }));
+    await writeFile(path.join(directory, 'README.md'), `${label}: 2.29.0.\n`);
+  }
   const historyLock = path.join(root, 'version-history/pnpm-lock.yaml');
   await writeFile(historyLock, 'original prerelease lockfile');
   const editorLock = path.join(root, 'custom-word-editor/pnpm-lock.yaml');
@@ -84,6 +93,9 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
   assert.equal(await readFile(editorLock, 'utf8'), 'original stable lockfile');
   assert.equal(await dependency('template-builder-document-api-v2-demo'), '2.31.0');
   assert.equal(await dependency('pageless-word-editing'), '2.31.0');
+  assert.equal(await dependency('homepage-examples/homepage-editor'), '2.31.0');
+  const starterServer = JSON.parse(await readFile(path.join(root, 'homepage-examples/homepage-review-server/package.json'), 'utf8'));
+  assert.equal(starterServer.dependencies['@superdoc/sdk'], '3.0.0');
   assert.equal(await readFile(output, 'utf8'), 'version=2.31.0\n');
   assert.equal(await readFile(path.join(root, 'dist-landing/index.html'), 'utf8'), 'SuperDoc v2.31.0');
   const calls = (await readFile(log, 'utf8')).trim().split('\n').map(JSON.parse);

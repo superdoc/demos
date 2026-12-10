@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { execFileSync } from 'node:child_process';
 import { checkRelease, decideRelease } from "./check-superdoc-release.mjs";
+import { updateWebsiteStarters, websiteStarterTargets } from "./website-starters.mjs";
 import { recordRelease } from './record-superdoc-release.mjs';
 
 const installed = ["2.24.0", "2.24.0", "2.24.0", "2.24.0"];
@@ -35,6 +36,7 @@ async function fixture(t) {
   const root = await mkdtemp(path.join(tmpdir(), "superdoc-release-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(`${root}/.github`);
+  await mkdir(`${root}/homepage-examples`);
   await writeFile(`${root}/.github/superdoc-release.json`, JSON.stringify({ version: "2.24.0" }));
   const directories = ["rag/apps/web", "custom-word-editor", "template-builder-document-api-v2-demo", "canonical-collaboration-demo/client", "version-history"];
   await writeFile(`${root}/demos.json`, JSON.stringify(directories.map((packageDirectory) => ({ id: packageDirectory, packageDirectory }))));
@@ -209,4 +211,45 @@ test("scheduled checks notice Next-only SDK releases without changing the shared
   } }));
   const exactState = await recordRelease({ root, version: '2.24.0', sourceRef });
   assert.equal(exactState.next['canonical-collaboration-demo/server']['@superdoc/sdk'], '2.29.0-next.15', 'Record the deployed commit rather than a newer main checkout.');
+});
+
+test("the scheduled updater advances website browser and server pins independently without rolling them back", async (t) => {
+  const root = await fixture(t);
+  const stable = "2.24.0";
+  const latest = { superdoc: stable, "@superdoc/sdk": "2.20.0" };
+  for (const [name, dependency, pin, label] of [
+    ["homepage-editor", "superdoc", "2.23.0", "Browser editor"],
+    ["homepage-template", "superdoc", stable, "Browser editor"],
+    ["homepage-review-server", "@superdoc/sdk", latest["@superdoc/sdk"], "Node SDK"],
+  ]) {
+    const directory = path.join(root, "homepage-examples", name);
+    await mkdir(directory);
+    await writeFile(path.join(directory, "package.json"), JSON.stringify({ dependencies: { [dependency]: pin } }));
+    await writeFile(path.join(directory, "README.md"), `${label}: ${pin}.\n`);
+  }
+  const fetchImpl = async (url) => {
+    const dependency = decodeURIComponent(new URL(url).pathname).split("/").slice(1, -1).join("/");
+    assert.ok(latest[dependency], `Unexpected registry URL: ${url}`);
+    return Response.json({ version: latest[dependency] });
+  };
+  const targets = await websiteStarterTargets(root);
+  const browser = targets.find(({ directory }) => directory.endsWith("homepage-editor"));
+  const server = targets.find(({ dependency }) => dependency === "@superdoc/sdk");
+  const update = async () => checkRelease({ root, env: {}, fetchImpl });
+  assert.match((await update()).reason, /website starter/);
+  await updateWebsiteStarters(targets, latest);
+  assert.match(await readFile(path.join(browser.directory, "README.md"), "utf8"), /Browser editor: 2\.24\.0/);
+  assert.equal((await update()).update, false);
+
+  latest["@superdoc/sdk"] = "2.21.0";
+  assert.match((await update()).reason, /website starter/);
+  await updateWebsiteStarters(targets, latest);
+  assert.match(await readFile(path.join(server.directory, "README.md"), "utf8"), /Node SDK: 2\.21\.0/);
+  assert.equal((await update()).update, false);
+
+  latest["@superdoc/sdk"] = "2.20.0";
+  assert.equal((await update()).update, false);
+  await updateWebsiteStarters(targets, latest);
+  const manifest = JSON.parse(await readFile(path.join(server.directory, "package.json"), "utf8"));
+  assert.equal(manifest.dependencies["@superdoc/sdk"], "2.21.0");
 });

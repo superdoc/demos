@@ -2,8 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { stableVersion } from './check-superdoc-release.mjs';
-import { nextDependencyTargets, versionExceptions } from './demo-version-policy.mjs';
+import { nextDependencyTargets, stableVersion, versionExceptions } from './demo-version-policy.mjs';
 
 const execFileAsync = promisify(execFile);
 
