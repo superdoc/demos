@@ -430,7 +430,9 @@ test('“here” inserts a tracked suggestion between the characters at the docu
   expect(xml).toMatch(/LEFT<\/w:t>[\s\S]*?<w:ins\b[^>]*>[\s\S]*?>TRACKED<\/w:t>[\s\S]*?<\/w:ins>[\s\S]*?>RIGHT<\/w:t>/);
   expect(xml).toContain(`w:author="${name}"`);
   await page.getByRole('combobox', { name: 'Document mode' }).selectOption('suggesting');
-  await editor.getByText('TRACKED', { exact: true }).click();
+  const trackedInsertion = editor.locator('[data-track-change-kind="insert"]')
+    .and(editor.getByText('TRACKED', { exact: true }));
+  await trackedInsertion.click();
   await expect(page.locator('.comment-header .user-name').filter({ hasText: name }).first()).toBeVisible();
 });
 
