@@ -72,6 +72,7 @@ jobs:
           pnpm --dir template-builder-document-api-v2-demo build
           BASE_PATH=/version-history/ pnpm --dir version-history build
           pnpm --dir version-history test:server
+          npm --prefix pageless-word-editing run build
           npm ci --prefix canonical-collaboration-demo/client
           VITE_API_URL="$COLLAB_API_URL" npm run build --prefix canonical-collaboration-demo/client
       - name: Run unit tests when present
