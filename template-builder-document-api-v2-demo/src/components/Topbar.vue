@@ -78,8 +78,16 @@ const chooseFileAction = (event: Event) => {
         <option value="save-as">Save As…{{ variablesRendered ? ' (rendered)' : '' }}</option>
       </select>
 
-      <a class="more-demos-button" href="/">More demos</a>
-      <div class="build-this-slot"><BuildThis /></div>
+      <a class="topbar-link more-demos-button" href="/">More demos</a>
+      <div class="build-this-slot">
+        <a
+          class="topbar-link"
+          href="https://github.com/superdoc/demos/tree/main/template-builder-document-api-v2-demo"
+          target="_blank"
+          rel="noreferrer"
+        >Source</a>
+        <BuildThis />
+      </div>
 
       <label class="mode-select">
         <select
@@ -194,6 +202,9 @@ const chooseFileAction = (event: Event) => {
 
 .more-demos-button {
   grid-area: more;
+}
+
+.topbar-link {
   display: inline-flex;
   height: 34px;
   align-items: center;
@@ -209,12 +220,12 @@ const chooseFileAction = (event: Event) => {
   white-space: nowrap;
 }
 
-.more-demos-button:hover {
+.topbar-link:hover {
   background: #1d4ed8;
   border-color: #1d4ed8;
 }
 
-.more-demos-button:focus-visible {
+.topbar-link:focus-visible {
   outline: 0;
   box-shadow: 0 0 0 3px #3b82f638;
 }
@@ -350,15 +361,19 @@ const chooseFileAction = (event: Event) => {
 
 @media (max-width: 900px) {
   .ribbon-tabs-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      "title title title"
-      "file more build"
-      "mode explorer explorer";
+      "title title title title"
+      "file more build build"
+      "mode mode explorer explorer";
     padding: 8px 10px;
   }
 
   .file-name { font-size: 14px; }
+
+  .topbar-link { padding-inline: 6px; }
+
+  .build-this-slot { gap: 8px; }
 
   .file-menu,
   .mode-select select {

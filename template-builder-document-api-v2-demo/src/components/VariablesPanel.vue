@@ -121,6 +121,7 @@ onBeforeUnmount(() => {
     <header>
       <div class="header-summary">
         <span>Template data</span>
+        <p>Set a value once and reuse it throughout the template.</p>
         <strong>{{ variables.length }} {{ variables.length === 1 ? 'variable' : 'variables' }}</strong>
       </div>
       <div class="header-actions">
@@ -286,6 +287,7 @@ onBeforeUnmount(() => {
 .variables-panel { padding: 16px 1px 0; }
 header { display: flex; align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .header-summary { display: flex; flex-direction: column; gap: 2px; }
+.header-summary p { margin: 0; color: #596273; font-size: 13px; line-height: 1.4; }
 header span { color: #8a919b; font-size: 9px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
 header strong { color: #303640; font-size: 13px; }
 .header-actions { display: flex; flex-direction: row; align-items: center; gap: 7px; }

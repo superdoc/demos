@@ -590,10 +590,11 @@ onMounted(() => {
           ...state.variableControls,
         ];
       });
+      await fieldController.value.initialize();
+      await loadVariables();
+
       isReady.value = true;
       console.log('SuperDoc ready'); demoMetric('ready', 'fields');
-
-      await fieldController.value.initialize();
 
       const autofillAdapter: AutofillAdapter = {
         subscribeToFields: (listener) => fieldController.value!.subscribe(fields => listener(fields)),

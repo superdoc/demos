@@ -30,6 +30,13 @@ test("demo mounts without console errors", async ({ page }, testInfo) => {
 		// The Vue shell mounts before SuperDoc loads the document and its workers.
 		await expect(page.getByRole("combobox", { name: "File", exact: true })).toBeEnabled({ timeout: 15_000 });
 		await expect(page.getByRole("combobox", { name: "Document mode", exact: true })).toBeEnabled();
+		const fieldCards = page.locator(".field-cards").getByRole("article");
+		await expect(fieldCards).toHaveCount(12);
+		await expect(fieldCards.filter({ hasText: "Project name" })).toContainText("Atlas rollout");
+		await expect(fieldCards.filter({ hasText: "Schedule owner" })).toContainText("Planning team");
+		await page.getByRole("button", { name: "Variables", exact: true }).click();
+		await expect(page.getByRole("button", { name: "Remove document_title", exact: true })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Remove special_instructions", exact: true })).toBeVisible();
 	}
 	await page.waitForLoadState("networkidle");
 
