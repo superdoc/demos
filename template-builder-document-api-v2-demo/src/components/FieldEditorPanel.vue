@@ -109,7 +109,7 @@ const save = () => {
       </label>
 
       <label>
-        <span>Alias</span>
+        <span>{{ creating ? 'Alias' : 'Alias (field name)' }}</span>
         <input v-model="alias" type="text" @focus="aliasFocused = true" @blur="aliasFocused = false" @input="!creating && $emit('aliasChange', alias)" />
       </label>
 

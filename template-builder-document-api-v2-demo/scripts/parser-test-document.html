@@ -26,25 +26,25 @@
   <p class="subtitle">A focused fixture for visually checking variable and conditional rendering.</p>
 
   <h2>1. Text interpolation</h2>
-  <p class="callout"><strong>Test:</strong> Replace a named text variable while preserving the surrounding sentence.</p>
+  <p class="callout"><strong>Test:</strong> Replace a named text variable while preserving the surrounding sentence. Project name: <strong data-content-control="project-name">Atlas rollout</strong></p>
   <p class="template">Document title: {{ document_title }}</p>
 
   <h2>2. Inline boolean condition</h2>
-  <p class="callout"><strong>Test:</strong> Include inline content only when a boolean variable is true.</p>
+  <p class="callout"><strong>Test:</strong> Include inline content only when a boolean variable is true. Summary owner: <strong data-content-control="summary-owner">Delivery team</strong></p>
   <p class="template">{% if show_summary %}Summary content is enabled.{% endif %}</p>
 
   <h2>3. Inline condition with alternate</h2>
-  <p class="callout"><strong>Test:</strong> Choose exactly one inline branch from a boolean value.</p>
+  <p class="callout"><strong>Test:</strong> Choose exactly one inline branch from a boolean value. Review contact: <strong data-content-control="review-contact">Morgan Lee</strong></p>
   <p class="template">{% if use_formal_tone %}Thank you for your consideration.{% else %}Thanks for taking a look!{% endif %}</p>
 
   <h2>4. Paragraph-level condition</h2>
-  <p class="callout"><strong>Test:</strong> Retain or remove complete paragraphs and remove all directive paragraphs.</p>
+  <p class="callout"><strong>Test:</strong> Retain or remove complete paragraphs and remove all directive paragraphs. Technical lead: <strong data-content-control="technical-lead">Riley Chen</strong></p>
   <p class="template-block first">{%p if is_technical_sow %}</p>
   <p class="template-block">Technical deliverables include architecture, implementation, and verification.</p>
   <p class="template-block last">{%p endif %}</p>
 
   <h2 class="page-break">5. Paragraph-level alternate</h2>
-  <p class="callout"><strong>Test:</strong> Select one complete paragraph branch and remove the unused branch.</p>
+  <p class="callout"><strong>Test:</strong> Select one complete paragraph branch and remove the unused branch. Plan version: <strong data-content-control="plan-version">Draft 2</strong></p>
   <p class="template-block first">{%p if use_formal_tone %}</p>
   <p class="template-block">Please review the enclosed statement of work.</p>
   <p class="template-block">{%p else %}</p>
@@ -52,23 +52,23 @@
   <p class="template-block last">{%p endif %}</p>
 
   <h2>6. Empty alternate branch</h2>
-  <p class="callout"><strong>Test:</strong> Safely render an alternate branch that contains no content.</p>
+  <p class="callout"><strong>Test:</strong> Safely render an alternate branch that contains no content. Notice owner: <strong data-content-control="notice-owner">Operations</strong></p>
   <p class="template">{% if include_notice %}This notice is included.{% else %}{% endif %}</p>
 
   <h2>7. Compound boolean expression</h2>
-  <p class="callout"><strong>Test:</strong> Require two boolean variables to be true.</p>
+  <p class="callout"><strong>Test:</strong> Require two boolean variables to be true. Approver: <strong data-content-control="approver">Finance team</strong></p>
   <p class="template">{% if has_approval and has_budget %}The project is approved and funded.{% endif %}</p>
 
   <h2>8. String comparison</h2>
-  <p class="callout"><strong>Test:</strong> Compare a text variable with a quoted string value.</p>
+  <p class="callout"><strong>Test:</strong> Compare a text variable with a quoted string value. Support contact: <strong data-content-control="support-contact">Help desk</strong></p>
   <p class="template">{% if service_tier == 'premium' %}Premium support is included.{% else %}Standard support is included.{% endif %}</p>
 
   <h2>9. Nested conditions</h2>
-  <p class="callout"><strong>Test:</strong> Resolve the inner condition before evaluating the containing condition.</p>
+  <p class="callout"><strong>Test:</strong> Resolve the inner condition before evaluating the containing condition. Notes owner: <strong data-content-control="notes-owner">Project office</strong></p>
   <p class="template">{% if include_details %}Details are enabled. {% if show_internal_notes %}Internal notes are visible.{% else %}Internal notes are hidden.{% endif %}{% endif %}</p>
 
   <h2 class="page-break">10. Table-row loop</h2>
-  <p class="callout"><strong>Test:</strong> Repeat the prototype row once per item in a structured list, then remove the directive rows.</p>
+  <p class="callout"><strong>Test:</strong> Repeat the prototype row once per item in a structured list, then remove the directive rows. Billing currency: <strong data-content-control="billing-currency">USD</strong></p>
   <table border="1" cellspacing="0" cellpadding="7" style="border: 1pt solid #94a3b8; border-collapse: collapse;">
     <tr><th>Description</th><th>Due date</th><th>Fee</th></tr>
     <tr><td colspan="3">{%tr for row in fee_schedule %}</td></tr>
@@ -77,11 +77,11 @@
   </table>
 
   <h2>11. Default for false-like values</h2>
-  <p class="callout"><strong>Test:</strong> Use fallback text when a value is missing, empty, false, or otherwise false-like.</p>
+  <p class="callout"><strong>Test:</strong> Use fallback text when a value is missing, empty, false, or otherwise false-like. Instructions owner: <strong data-content-control="instructions-owner">Client services</strong></p>
   <p class="template">Special instructions: {{ special_instructions | default('None', true) }}</p>
 
   <h2>12. Default for undefined values only</h2>
-  <p class="callout"><strong>Test:</strong> Preserve an existing false-like value and use fallback text only when the variable is undefined.</p>
+  <p class="callout"><strong>Test:</strong> Preserve an existing false-like value and use fallback text only when the variable is undefined. Schedule owner: <strong data-content-control="schedule-owner">Planning team</strong></p>
   <p class="template">Timeline reference: {{ timeline_reference | default('above', false) }}</p>
 </body>
 </html>
