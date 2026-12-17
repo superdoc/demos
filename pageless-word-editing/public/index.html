@@ -23,12 +23,13 @@
   <meta name="theme-color" content="#ffffff">
   <title>Pageless Word editing | SuperDoc</title>
   <link rel="icon" href="./brand/superdoc.webp">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@superdoc/docx-engine@DOCX_ENGINE_BUILD_VERSION/dist-cdn/docx-engine.es.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="./vendor/docx-engine/dist-cdn/docx-engine.es.js" crossorigin="anonymous">
   <link rel="stylesheet" href="./vendor/superdoc.min.css">
   <link rel="stylesheet" href="./demo.css">
   <link rel="stylesheet" href="./build-prompt.css">
   <noscript><style>.demo, .interactive-demo-copy { display: none; }</style></noscript>
   <script src="./build-prompt.js" defer></script>
+  <script>window.SUPERDOC_ENGINE_CDN_BASE_URL = "./vendor/docx-engine";</script>
   <script src="./vendor/superdoc.min.js" defer></script>
   <script src="./mobile-controls.js" defer></script>
   <script src="./demo.js" defer></script>

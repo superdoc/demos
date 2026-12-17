@@ -8,7 +8,13 @@ async function verifyTouch() {
   mkdirSync('proof', { recursive: true });
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 320, height: 670 }, hasTouch: true });
+    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    const demoOrigin = new URL(demoUrl).origin;
+    // The built demo must work with only the assets served by its own host.
+    await context.route('**/*', route =>
+      new URL(route.request().url()).origin === demoOrigin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 320, height: 670 });
     page.setDefaultTimeout(12000);
     await page.goto(demoUrl);
     await page.locator('#export:enabled').waitFor();
@@ -266,7 +272,8 @@ sys.stdout.buffer.write(output.getvalue())
     assert.equal(documentRequests.length, 0, 'Opening or exporting a local DOCX must not upload it');
     console.log('PASS local DOCX file picker and round trip, invalid-file recovery, and sample reset');
 
-    const buildPage = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 393, height: 670 } });
+    const buildPage = await context.newPage();
+    await buildPage.setViewportSize({ width: 393, height: 670 });
     await buildPage.addInitScript(() => {
       // Verify the jump without relying on the browser to preserve scroll across layout changes.
       document.addEventListener('DOMContentLoaded', () => {
