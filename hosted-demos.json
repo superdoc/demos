@@ -1,0 +1,11 @@
+[
+  {
+    "id": "redline-desk",
+    "title": "Redline Desk",
+    "description": "Review a tracked change, fire a laser at the sample agreement, and export a Word file with the revision intact.",
+    "screenshot": "redline-desk-poster.png",
+    "liveDemoUri": "https://viclaw.superdoc.dev/",
+    "sampleUri": "https://viclaw.superdoc.dev/sample/",
+    "sourceUri": "https://github.com/superdoc-dev/word-review-demo"
+  }
+]
