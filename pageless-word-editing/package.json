@@ -6,7 +6,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "superdoc": "2.41.1"
+    "superdoc": "2.42.0"
   },
   "devDependencies": {
     "marked": "18.4.1"
