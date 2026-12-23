@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       superdoc:
-        specifier: 2.42.0
-        version: 2.42.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32)
+        specifier: 2.43.0
+        version: 2.43.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)(react@19.3.1)(typescript@5.9.3)(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)
       vue:
         specifier: ^3.4.0
         version: 3.5.32(typescript@5.9.3)
@@ -423,8 +423,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@superdoc/docx-engine@0.41.0':
-    resolution: {integrity: sha512-9rRejmHjWq6ZRgS0F/h44LpnQgN1gPiuJQzwDo5N70LDc+9MurauG03QhFpvRonfBTzwJnyUUAMdU0lUnbEfgw==}
+  '@superdoc/docx-engine@0.42.0':
+    resolution: {integrity: sha512-oH8eoIhAI+eTa9m6E1Rka0OUwJe8AamulgofmVMfrSKxpzw3P1yDVWIWkYyYk5ZoZ1HVOv2FfkcRcP9DW7H4Ng==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6 || ^3.4.4 || ^4.2.0
       '@liveblocks/client': ^3.15.5
@@ -716,8 +716,8 @@ packages:
     resolution: {integrity: sha512-1POYv7uv2gXoyGFpBCmpDVSNV74IfsWlDW216UPjbWufNf+bSU6GdbDsxdcxtfwb4xlI3yxzOTKClUosxARYrQ==}
     engines: {node: '>=0.10.0'}
 
-  superdoc@2.42.0:
-    resolution: {integrity: sha512-acltf7fRtH5Ah9nswlZkf19nrmCbevM51z6xgT2zYk4DejIckEvMW2HtqknOfNfey0KXB+bf3+EcYYX/q4pjRQ==}
+  superdoc@2.43.0:
+    resolution: {integrity: sha512-fDWGHGbPQloDA8J8I4umWRQIDTWi+CjMsScmmjOXZHfSUJgoXhviQjaOY9gGHJIkIMxGdsLrjGKSz8aN1FoP2Q==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6 || ^3.4.4 || ^4.2.0
       '@hocuspocus/server': ^2.15.3 || ^3.4.4 || ^4.2.0
@@ -753,11 +753,6 @@ packages:
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
-
-  use-sync-external-store@1.7.0:
-    resolution: {integrity: sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   vite@6.4.5:
     resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
@@ -1096,7 +1091,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.60.1':
     optional: true
 
-  '@superdoc/docx-engine@0.41.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(vue@3.5.48(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)':
+  '@superdoc/docx-engine@0.42.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(vue@3.5.48(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)':
     dependencies:
       vue: 3.5.48(typescript@5.9.3)
       yjs: 13.6.32
@@ -1402,7 +1397,8 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  react@19.3.1: {}
+  react@19.3.1:
+    optional: true
 
   rfdc@1.4.1: {}
 
@@ -1443,10 +1439,10 @@ snapshots:
 
   speakingurl@14.0.1: {}
 
-  superdoc@2.42.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)(react@19.3.1)(typescript@5.9.3)(yjs@13.6.32):
+  superdoc@2.43.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)(react@19.3.1)(typescript@5.9.3)(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32):
     dependencies:
       '@hocuspocus/provider': 2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32)
-      '@superdoc/docx-engine': 0.41.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(vue@3.5.48(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)
+      '@superdoc/docx-engine': 0.42.0(@hocuspocus/provider@2.15.3(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32))(@napi-rs/canvas@1.2.1)(vue@3.5.48(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.32))(yjs@13.6.32)
       '@types/async-lock': 1.4.2
       '@types/ws': 8.18.2
       eventemitter3: 5.0.4
@@ -1454,9 +1450,7 @@ snapshots:
       konva: 10.14.0(@napi-rs/canvas@1.2.1)
       lib0: 0.2.121
       pinia: 3.0.4(typescript@5.9.3)(vue@3.5.48(typescript@5.9.3))
-      use-sync-external-store: 1.7.0(react@19.3.1)
       vue: 3.5.48(typescript@5.9.3)
-      y-websocket: 3.1.0(yjs@13.6.32)
       yjs: 13.6.32
     optionalDependencies:
       pdfjs-dist: 6.5.438
@@ -1466,6 +1460,7 @@ snapshots:
       - canvas
       - skia-canvas
       - typescript
+      - y-websocket
 
   superjson@2.2.7:
     dependencies:
@@ -1479,10 +1474,6 @@ snapshots:
   typescript@5.9.3: {}
 
   undici-types@8.9.0: {}
-
-  use-sync-external-store@1.7.0(react@19.3.1):
-    dependencies:
-      react: 19.3.1
 
   vite@6.4.5(@types/node@26.6.12):
     dependencies:
@@ -1536,6 +1527,7 @@ snapshots:
       lib0: 0.2.121
       y-protocols: 1.0.7(yjs@13.6.32)
       yjs: 13.6.32
+    optional: true
 
   yjs@13.6.32:
     dependencies:

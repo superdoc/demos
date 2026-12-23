@@ -35,7 +35,7 @@
       "dependencies": {
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
-        "superdoc": "2.42.0",
+        "superdoc": "2.43.0",
       },
       "devDependencies": {
         "@types/react": "^19.0.0",
@@ -361,7 +361,7 @@
 
     "@superdoc-dev/sdk-windows-x64": ["@superdoc-dev/sdk-windows-x64@1.21.2-next.4", "", { "os": "win32", "cpu": "x64", "bin": { "superdoc": "bin/superdoc.exe" } }, "sha512-vPwE37B4++VRm124EnfXYBZiUeZVXm2YFzPvgaJ6Wl92a7iMA9eBF/EVbJsL5HM0MpsXvWDxtRDbNNFuXIt91w=="],
 
-    "@superdoc/docx-engine": ["@superdoc/docx-engine@0.41.0", "", { "peerDependencies": { "@hocuspocus/provider": "^2.13.6 || ^3.4.4 || ^4.2.0", "@liveblocks/client": "^3.15.5", "@liveblocks/yjs": "^3.15.5", "@napi-rs/canvas": "^0.1.88 || ^1.1.0", "vue": "^3.5.0", "y-websocket": "^3.0.0", "yjs": "^13.6.19" }, "optionalPeers": ["@hocuspocus/provider", "@liveblocks/client", "@liveblocks/yjs", "@napi-rs/canvas", "y-websocket"] }, "sha512-9rRejmHjWq6ZRgS0F/h44LpnQgN1gPiuJQzwDo5N70LDc+9MurauG03QhFpvRonfBTzwJnyUUAMdU0lUnbEfgw=="],
+    "@superdoc/docx-engine": ["@superdoc/docx-engine@0.42.0", "", { "peerDependencies": { "@hocuspocus/provider": "^2.13.6 || ^3.4.4 || ^4.2.0", "@liveblocks/client": "^3.15.5", "@liveblocks/yjs": "^3.15.5", "@napi-rs/canvas": "^0.1.88 || ^1.1.0", "vue": "^3.5.0", "y-websocket": "^3.0.0", "yjs": "^13.6.19" }, "optionalPeers": ["@hocuspocus/provider", "@liveblocks/client", "@liveblocks/yjs", "@napi-rs/canvas", "y-websocket"] }, "sha512-oH8eoIhAI+eTa9m6E1Rka0OUwJe8AamulgofmVMfrSKxpzw3P1yDVWIWkYyYk5ZoZ1HVOv2FfkcRcP9DW7H4Ng=="],
 
     "@types/async-lock": ["@types/async-lock@1.4.2", "", {}, "sha512-HlZ6Dcr205BmNhwkdXqrg2vkFMN2PluI7Lgr8In3B3wE5PiQHhjRqtW/lGdVU9gw+sM0JcIDx2AN+cW8oSWIcw=="],
 
@@ -595,7 +595,7 @@
 
     "speakingurl": ["speakingurl@14.0.1", "", {}, "sha512-1POYv7uv2gXoyGFpBCmpDVSNV74IfsWlDW216UPjbWufNf+bSU6GdbDsxdcxtfwb4xlI3yxzOTKClUosxARYrQ=="],
 
-    "superdoc": ["superdoc@2.42.0", "", { "dependencies": { "@superdoc/docx-engine": "0.41.0", "@types/async-lock": "^1.4.2", "@types/ws": "^8.18.1", "eventemitter3": "^5.0.1", "fflate": "0.8.3", "konva": "^10.2.0", "lib0": "^0.2.120", "pinia": "^3.0.4", "use-sync-external-store": "^1.7.0", "vue": "^3.5.46", "y-websocket": "^3.0.0" }, "peerDependencies": { "@hocuspocus/provider": "^2.13.6 || ^3.4.4 || ^4.2.0", "@hocuspocus/server": "^2.15.3 || ^3.4.4 || ^4.2.0", "@liveblocks/client": "^3.15.5", "@liveblocks/yjs": "^3.15.5", "pdfjs-dist": "^5.4.296 || ^6.0.0", "react": ">=16.8.0", "yjs": "^13.6.19" }, "optionalPeers": ["@hocuspocus/server", "@liveblocks/client", "@liveblocks/yjs", "pdfjs-dist", "react"] }, "sha512-acltf7fRtH5Ah9nswlZkf19nrmCbevM51z6xgT2zYk4DejIckEvMW2HtqknOfNfey0KXB+bf3+EcYYX/q4pjRQ=="],
+    "superdoc": ["superdoc@2.43.0", "", { "dependencies": { "@superdoc/docx-engine": "0.42.0", "@types/async-lock": "^1.4.2", "@types/ws": "^8.18.1", "eventemitter3": "^5.0.1", "fflate": "0.8.3", "konva": "^10.2.0", "lib0": "^0.2.120", "pinia": "^3.0.4", "vue": "^3.5.46" }, "peerDependencies": { "@hocuspocus/provider": "^2.13.6 || ^3.4.4 || ^4.2.0", "@hocuspocus/server": "^2.15.3 || ^3.4.4 || ^4.2.0", "@liveblocks/client": "^3.15.5", "@liveblocks/yjs": "^3.15.5", "pdfjs-dist": "^5.4.296 || ^6.0.0", "react": ">=16.8.0", "yjs": "^13.6.19" }, "optionalPeers": ["@hocuspocus/server", "@liveblocks/client", "@liveblocks/yjs", "pdfjs-dist", "react"] }, "sha512-fDWGHGbPQloDA8J8I4umWRQIDTWi+CjMsScmmjOXZHfSUJgoXhviQjaOY9gGHJIkIMxGdsLrjGKSz8aN1FoP2Q=="],
 
     "superjson": ["superjson@2.2.6", "", { "dependencies": { "copy-anything": "^4" } }, "sha512-H+ue8Zo4vJmV2nRjpx86P35lzwDT3nItnIsocgumgr0hHMQ+ZGq5vrERg9kJBo5AWGmxZDhzDo+WVIJqkB0cGA=="],
 
@@ -618,8 +618,6 @@
     "unenv": ["unenv@2.0.0-rc.24", "", { "dependencies": { "pathe": "^2.0.3" } }, "sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw=="],
 
     "update-browserslist-db": ["update-browserslist-db@1.2.3", "", { "dependencies": { "escalade": "^3.2.0", "picocolors": "^1.1.1" }, "peerDependencies": { "browserslist": ">= 4.21.0" }, "bin": { "update-browserslist-db": "cli.js" } }, "sha512-Js0m9cx+qOgDxo0eMiFGEueWztz+d4+M3rGlmKPT+T4IS/jP4ylw3Nwpu6cpTTP8R1MAC1kF4VbdLt3ARf209w=="],
-
-    "use-sync-external-store": ["use-sync-external-store@1.7.0", "", { "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A=="],
 
     "vite": ["vite@6.4.1", "", { "dependencies": { "esbuild": "^0.25.0", "fdir": "^6.4.4", "picomatch": "^4.0.2", "postcss": "^8.5.3", "rollup": "^4.34.9", "tinyglobby": "^0.2.13" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "peerDependencies": { "@types/node": "^18.0.0 || ^20.0.0 || >=22.0.0", "jiti": ">=1.21.0", "less": "*", "lightningcss": "^1.21.0", "sass": "*", "sass-embedded": "*", "stylus": "*", "sugarss": "*", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "jiti", "less", "lightningcss", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-+Oxm7q9hDoLMyJOYfUYBuHQo+dkAloi33apOPP56pzj+vsdJDzr+j1NISE5pyaAuKL4A3UD34qd0lx5+kfKp2g=="],
 
