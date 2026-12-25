@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { readBuildCommand, renderBuildDialog } from "./build-this.mjs";
 import { assertExceptionVersion, versionExceptions } from "./demo-version-policy.mjs";
 import { renderBuildPrompt } from "../pageless-word-editing/render-build-prompt.mjs";
+import hostedDemos from "../hosted-demos.json" with { type: "json" };
 
 const defaultRoot = path.resolve(import.meta.dirname, "..");
 
@@ -38,9 +39,10 @@ export async function renderGallery({ mode, output, root = defaultRoot }) {
     }
   }
 
-  const ids = manifest.map((demo) => demo.id);
+  const ids = [...manifest, ...hostedDemos].map((demo) => demo.id);
   if (new Set(ids).size !== ids.length) throw new Error("Demo ids must be unique");
-  const visibleDemos = manifest.filter((demo) => !demo.hidden);
+  const builtDemos = manifest.filter((demo) => !demo.hidden);
+  const visibleDemos = mode === "production" ? [...builtDemos, ...hostedDemos] : builtDemos;
   const pagelessDemo = visibleDemos.find((demo) => demo.id === "pageless-word-editing");
   const pagelessRoute = pagelessDemo && escapeHtml(pagelessDemo.liveDemoUri);
   const exceptions = versionExceptions(manifest);
@@ -64,7 +66,7 @@ export async function renderGallery({ mode, output, root = defaultRoot }) {
     throw new Error(`Demos resolved different SuperDoc versions: ${versions.join(", ")}`);
   }
   const checkedDemoIds = new Set(installed.map(({ demo }) => demo.id));
-  for (const demo of visibleDemos.filter((demo) => !checkedDemoIds.has(demo.id))) {
+  for (const demo of builtDemos.filter((demo) => !checkedDemoIds.has(demo.id))) {
     const packageJson = JSON.parse(await readFile(path.join(root, demo.packageDirectory, "package.json"), "utf8"));
     const version = packageJson.dependencies?.superdoc;
     if (!version) throw new Error(`${demo.id}: missing SuperDoc dependency`);
