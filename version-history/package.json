@@ -22,7 +22,7 @@
     "@vitejs/plugin-react": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "superdoc": "2.43.0",
+    "superdoc": "2.43.1",
     "typescript": "latest",
     "vite": "latest",
     "ws": "8.18.3",
