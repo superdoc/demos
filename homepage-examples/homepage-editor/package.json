@@ -12,7 +12,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "superdoc": "2.43.2",
+    "superdoc": "2.44.0",
     "vue": "3.5.44"
   },
   "devDependencies": {
