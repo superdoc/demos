@@ -89,6 +89,11 @@ jobs:
             manager: pnpm
             install: pnpm install --frozen-lockfile
             check: pnpm build && pnpm test:server
+          - demo: e-sign
+            directory: e-sign-demo
+            manager: pnpm
+            install: pnpm install --frozen-lockfile
+            check: pnpm type-check && pnpm test
           - demo: pageless-word-editing
             directory: pageless-word-editing
             manager: npm

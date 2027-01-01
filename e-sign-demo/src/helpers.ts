@@ -27,6 +27,7 @@ async function fetchDocument(url: string | undefined): Promise<Buffer> {
   return buffer;
 }
 
-export async function loadDocument(document: DocumentInput): Promise<Buffer> {
-  return document.base64 ? decodeBase64(document.base64) : fetchDocument(document.url);
+// A URL makes this server send a request, so only callers with the API key may use one.
+export async function loadDocument(document: DocumentInput, { allowUrl }: { allowUrl: boolean }): Promise<Buffer> {
+  return document.url && !document.base64 && allowUrl ? fetchDocument(document.url) : decodeBase64(document.base64);
 }

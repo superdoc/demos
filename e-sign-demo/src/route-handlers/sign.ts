@@ -38,7 +38,7 @@ export async function handleSignRequest(
   reply: FastifyReply,
 ) {
   try {
-    let input = await loadDocument(request.body.document);
+    let input = await loadDocument(request.body.document, { allowUrl: Boolean(config.apiKey) });
     const type = fileType(input);
 
     if (type === 'docx') {

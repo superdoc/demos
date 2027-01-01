@@ -52,7 +52,7 @@ Never commit real keys or `.env` files. When configured keys are absent, the ser
 ```bash
 pnpm dev         # Start the TypeScript server in watch mode
 pnpm type-check  # Run strict TypeScript checks
-pnpm test        # Run the API and legacy-envelope tests
+pnpm test        # Run the signing, tampering, and legacy-envelope tests
 ```
 
 The browser client remains plain HTML, CSS, and JavaScript under `public/`. Fastify serves those files with `@fastify/static`.
@@ -87,7 +87,7 @@ Returns service status:
 
 ### `POST /v1/sign`
 
-Accepts a PDF or DOCX as base64 or by URL. DOCX files are converted through Gotenberg. The response contains a base64 PDF with an embedded signing record and, by default, an audit certificate page.
+Accepts a PDF or DOCX as base64, or by `url` when `API_KEY` is configured. To add a signer, send a PDF this service already signed. The route rejects one that changed since. DOCX files are converted through Gotenberg. The response contains a base64 PDF with an embedded signing record and, by default, an audit certificate page.
 
 If `API_KEY` is configured, include it in the request header:
 
@@ -141,7 +141,7 @@ Example response:
 
 ### `POST /v1/verify`
 
-Verifies the embedded signing record using the configured private key. The service rebuilds and re-signs each canonical signer payload, then compares it with the signature stored in the PDF. This route is public even when `API_KEY` is configured.
+Verifies that the PDF is byte-for-byte the file this service returned, then checks the embedded signing record. Each signing adds a seal to the end of the file: a signature over every byte before it. The service then rebuilds and re-signs each canonical signer payload and compares it with the signature stored in the PDF. This route is public even when `API_KEY` is configured, and accepts base64 only.
 
 ```json
 {
@@ -193,5 +193,6 @@ Returns information about the currently configured signing key:
 - The service records the signer information supplied by the caller; it does not independently authenticate that person.
 - The embedded signing record is a custom format, not a standard Adobe/PAdES signature.
 - Changing the private key causes documents signed with the previous key to fail verification.
-- Verification validates the embedded signing record but does not currently recalculate the visible PDF content hash.
-- Legacy base64 envelopes remain readable alongside the current compressed envelope format.
+- Any change to a signed file makes verification fail, including one from a PDF editor that only saves the file again.
+- `document.hash` in the response identifies the document before its first signature. It is not the hash of the signed file.
+- Documents signed before the seal was added fail verification. Their envelopes remain readable, including legacy base64 ones.

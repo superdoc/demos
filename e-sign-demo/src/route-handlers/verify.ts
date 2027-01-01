@@ -9,7 +9,7 @@ export async function handleVerifyRequest(
   reply: FastifyReply,
 ) {
   try {
-    const input = await loadDocument(request.body.document);
+    const input = await loadDocument(request.body.document, { allowUrl: false });
     if (fileType(input) !== 'pdf') {
       return reply.code(422).send({ code: 'INVALID_FILE', message: 'Document must be PDF' });
     }

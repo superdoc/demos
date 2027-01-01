@@ -4,6 +4,10 @@ import type { KeyConfig, SignatureEnvelope, SignerRecord, SigningEvent, Verifica
 import { CryptoService } from './crypto';
 
 const ENVELOPE_PREFIX = 'SDENV1:';
+// The seal is a PDF comment after the end of the file. It signs every byte
+// before it, so any later change to the file breaks it.
+const SEAL_PREFIX = '\n%SDSEAL1:';
+const SEAL_PATTERN = /^\n%SDSEAL1:([A-Za-z0-9+/]+={0,2})\n$/;
 const SUBJECT = PDFName.of('Subject');
 const MAX_ENVELOPE_BYTES = 32 * 1024 * 1024;
 
@@ -22,17 +26,39 @@ export class SigningService {
   // Adds a signer and cryptographic signature, then embeds the updated envelope and certificate.
   async signDocument(pdfBuffer: Buffer, event: SigningEvent): Promise<Buffer> {
     const existingEnvelope = await this.readDocumentEnvelope(pdfBuffer);
+    if (existingEnvelope && !(await this.verifyDocument(pdfBuffer)).valid) {
+      throw new Error('This document changed after it was signed, or another service signed it. Start from the unsigned document.');
+    }
     const preparedPdf = await this.#preparePdf(pdfBuffer, existingEnvelope);
     const signer = this.#createSigner(event);
     const envelope = this.#createOrUpdateEnvelope(preparedPdf, existingEnvelope, signer, event);
 
-    return this.#embedSignedEnvelope(preparedPdf, envelope, event.certificate);
+    return this.#seal(await this.#embedSignedEnvelope(preparedPdf, envelope, event.certificate));
   }
 
-  // Validates every signature in the embedded envelope using the configured private key.
+  // Appends a signature over the finished file.
+  #seal(pdfBuffer: Buffer): Buffer {
+    return Buffer.concat([pdfBuffer, Buffer.from(`${SEAL_PREFIX}${this.#crypto.signBytes(pdfBuffer)}\n`)]);
+  }
+
+  // Returns why the seal does not match the file, or null when it does.
+  #sealProblem(pdfBuffer: Buffer): string | null {
+    const start = pdfBuffer.lastIndexOf(SEAL_PREFIX);
+    if (start === -1) return 'This document has no seal, so changes to it cannot be detected';
+    const seal = SEAL_PATTERN.exec(pdfBuffer.subarray(start).toString('latin1'));
+    if (!seal || !this.#crypto.verifyBytes(pdfBuffer.subarray(0, start), seal[1])) {
+      return 'The document changed after it was signed, or another key signed it';
+    }
+    return null;
+  }
+
+  // Checks that the file is unchanged since the last signature, then validates every
+  // signature in the embedded envelope using the configured private key.
   async verifyDocument(pdfBuffer: Buffer): Promise<VerificationResponse> {
     const envelope = await this.readDocumentEnvelope(pdfBuffer);
     if (!envelope) return { valid: false, reason: 'No signature envelope found' };
+    const sealProblem = this.#sealProblem(pdfBuffer);
+    if (sealProblem) return { valid: false, reason: sealProblem, document: null, signer: null };
 
     const results = envelope.signers.map(
       (signer, index) =>

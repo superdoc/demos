@@ -58,6 +58,17 @@ export class CryptoService {
     return crypto.sign('sha256', Buffer.from(payload), this.#keys.privateKey).toString('base64');
   }
 
+  // Signs raw bytes with the active RSA private key and returns base64.
+  signBytes(bytes: Buffer): string {
+    return crypto.sign('sha256', bytes, this.#keys.privateKey).toString('base64');
+  }
+
+  // Checks a signature from signBytes against the active key.
+  verifyBytes(bytes: Buffer, signature: string): boolean {
+    const publicKey = crypto.createPublicKey(this.#keys.privateKey);
+    return crypto.verify('sha256', bytes, publicKey, Buffer.from(signature, 'base64'));
+  }
+
   // Returns the annual signing-key version used in envelope metadata.
   #keyVersion(): string {
     const suffix = process.env.NODE_ENV === 'production' ? '' : '-dev';
