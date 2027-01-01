@@ -321,6 +321,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
   });
 
   return {
+    previews,
     server,
     collaboration,
     async close() {

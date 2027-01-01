@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import WebSocket from 'ws';
+import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { WebSocket } from 'ws';
 import { Doc, Text, Map as YMap, encodeStateAsUpdate, encodeStateVector } from 'yjs';
 import { createBackend } from './server.mjs';
 
@@ -181,6 +182,17 @@ test('requests without a session and sessions without edits use no storage', asy
   assert.deepEqual(await readdir(directory), []);
 });
 
+async function saveCheckpoint(server, room, owner, fixture) {
+  const form = new FormData();
+  form.set('document', new Blob([await readFile(new URL('../public/document.docx', import.meta.url))]), 'document.docx');
+  form.set('checkpoint', JSON.stringify(fixture.checkpoint(null)));
+  const id = randomUUID();
+  assert.equal((await fetch(`${server.url}/api/rooms/${room}/versions`, {
+    method: 'POST', headers: { ...authorization(owner), 'X-Version-Id': id }, body: form,
+  })).status, 201);
+  return id;
+}
+
 test('snapshot connections need a saved version in a room that is open', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'version-snapshot-'));
   const server = await start(directory);
@@ -188,13 +200,7 @@ test('snapshot connections need a saved version in a room that is open', async (
   t.after(async () => { fixture.doc.destroy(); await server.close(); await rm(directory, { recursive: true, force: true }); });
   const owner = await (await session(server, 'shared', 'Alice')).json();
   await initialize(server, 'shared', owner);
-  const form = new FormData();
-  form.set('document', new Blob([await readFile(new URL('../public/document.docx', import.meta.url))]), 'document.docx');
-  form.set('checkpoint', JSON.stringify(fixture.checkpoint(null)));
-  const id = randomUUID();
-  assert.equal((await fetch(`${server.url}/api/rooms/shared/versions`, {
-    method: 'POST', headers: { ...authorization(owner), 'X-Version-Id': id }, body: form,
-  })).status, 201);
+  const id = await saveCheckpoint(server, 'shared', owner, fixture);
   const opens = (room, snapshot) => new Promise((resolve) => {
     const socket = new WebSocket(`${server.url.replace('http', 'ws')}/collaboration?room=${room}&snapshot=${snapshot}`);
     socket.on('open', () => { socket.close(); resolve(true); });
@@ -203,6 +209,83 @@ test('snapshot connections need a saved version in a room that is open', async (
   assert.equal(await opens('shared', id), true);
   assert.equal(await opens('shared', randomUUID()), false);
   assert.equal(await opens('unknown', id), false);
+});
+
+// A client left open by a failed test reconnects and keeps the server from closing.
+const clients = new Set();
+const closeClients = () => { for (const client of clients) client.close(); };
+
+async function connect(server, documentId, token, query = '') {
+  const document = new Doc();
+  const websocketProvider = new HocuspocusProviderWebsocket({ WebSocketPolyfill: WebSocket,
+    url: `${server.url.replace('http', 'ws')}/collaboration${query}` });
+  let provider;
+  const client = { document, close() {
+    if (clients.delete(client)) { provider.destroy(); websocketProvider.destroy(); document.destroy(); }
+  } };
+  clients.add(client);
+  client.result = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('The server did not respond')), 5000);
+    const finish = (value) => { clearTimeout(timeout); resolve(value); };
+    provider = new HocuspocusProvider({ websocketProvider, name: `sd2/v1/${documentId}`, token, document,
+      onSynced: () => finish('synced'), onAuthenticationFailed: () => finish('denied') });
+  });
+  return client;
+}
+
+async function until(condition) {
+  const deadline = Date.now() + 5000;
+  while (!condition()) {
+    assert.ok(Date.now() < deadline, `Timed out waiting for ${condition}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+test('a snapshot server needs a session for its room and lasts until its last viewer leaves', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-viewers-'));
+  const server = await start(directory);
+  const fixture = changesFixture();
+  t.after(async () => { closeClients(); fixture.doc.destroy(); await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const owner = await (await session(server, 'shared', 'Alice')).json();
+  await initialize(server, 'shared', owner);
+  const id = await saveCheckpoint(server, 'shared', owner, fixture);
+  const view = (token) => connect(server, owner.documentId, token, `?room=shared&snapshot=${id}`);
+  const stranger = await (await session(server, 'another', 'Bob')).json();
+  const denied = await view(stranger.token);
+  assert.equal(denied.result, 'denied');
+  denied.close();
+  await until(() => server.previews.size === 0);
+
+  const first = await view(owner.token);
+  const second = await view(owner.token);
+  assert.equal(second.document.getMap('content').get('body').get('text').toString(), 'Initial text');
+  const [preview] = server.previews.values();
+  assert.equal(preview.connections, 2);
+  first.close();
+  await until(() => preview.connections === 1);
+  assert.deepEqual([...server.previews.values()], [preview]);
+  assert.equal(preview.provider.getConnectionsCount(), 1);
+  second.close();
+  await until(() => server.previews.size === 0);
+
+  const reopened = await view(owner.token);
+  assert.equal(reopened.result, 'synced');
+  reopened.close();
+});
+
+test('the limit on messages without a session does not apply to an editor with one', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-editor-'));
+  const server = await start(directory);
+  t.after(async () => { closeClients(); await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const owner = await (await session(server, 'shared', 'Alice')).json();
+  const editor = await connect(server, owner.documentId, owner.token);
+  const live = server.collaboration.documents.get(`sd2/v1/${owner.documentId}`);
+  for (const key of ['first', 'second']) {
+    editor.document.getMap('content').set(key, 'x'.repeat(2 * 1024 * 1024));
+    await until(() => live.getMap('content').has(key));
+  }
+  assert.equal(live.getConnectionsCount(), 1);
+  editor.close();
 });
 
 test('a connection that never presents a session is closed when it sends too much', async (t) => {
