@@ -89,6 +89,7 @@ test('a signed document fails verification after any change', async (t) => {
     'edited with the old seal': Buffer.concat([edited, seal]),
     'one byte changed': flipped,
     'content added after the seal': Buffer.concat([signed, Buffer.from('% more\n')]),
+    'seal written differently': Buffer.from(signed.toString('latin1').replace(/=+\n$/, '\n'), 'latin1'),
     'seal removed': signed.subarray(0, -seal.length),
     'seal of another document': Buffer.concat([
       signed.subarray(0, -seal.length), other.subarray(other.lastIndexOf('\n%SDSEAL1:')),

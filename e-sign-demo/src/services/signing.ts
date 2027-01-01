@@ -26,8 +26,9 @@ export class SigningService {
   // Adds a signer and cryptographic signature, then embeds the updated envelope and certificate.
   async signDocument(pdfBuffer: Buffer, event: SigningEvent): Promise<Buffer> {
     const existingEnvelope = await this.readDocumentEnvelope(pdfBuffer);
-    if (existingEnvelope && !(await this.verifyDocument(pdfBuffer)).valid) {
-      throw new Error('This document changed after it was signed, or another service signed it. Start from the unsigned document.');
+    if (existingEnvelope) {
+      const { valid, reason } = await this.verifyDocument(pdfBuffer);
+      if (!valid) throw new Error(`${reason}. Start from the unsigned document.`);
     }
     const preparedPdf = await this.#preparePdf(pdfBuffer, existingEnvelope);
     const signer = this.#createSigner(event);

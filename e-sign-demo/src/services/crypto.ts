@@ -63,10 +63,12 @@ export class CryptoService {
     return crypto.sign('sha256', bytes, this.#keys.privateKey).toString('base64');
   }
 
-  // Checks a signature from signBytes against the active key.
+  // Checks a signature from signBytes against the active key. Several base64 strings
+  // decode to the same bytes, so only the one signBytes writes is accepted.
   verifyBytes(bytes: Buffer, signature: string): boolean {
-    const publicKey = crypto.createPublicKey(this.#keys.privateKey);
-    return crypto.verify('sha256', bytes, publicKey, Buffer.from(signature, 'base64'));
+    const decoded = Buffer.from(signature, 'base64');
+    if (decoded.toString('base64') !== signature) return false;
+    return crypto.verify('sha256', bytes, crypto.createPublicKey(this.#keys.privateKey), decoded);
   }
 
   // Returns the annual signing-key version used in envelope metadata.
