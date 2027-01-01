@@ -192,6 +192,14 @@ test("long questions and large files are refused before they cost anything", asy
 	const body = new FormData();
 	body.set("file", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "a.docx"));
 	expect((await call("POST", "/api/upload", { body })).status).toBe(413);
+	// A declared length that cannot fit is refused without reading the body.
+	const declared = new Request("https://api.test/api/upload", {
+		method: "POST",
+		headers: { "Content-Length": String(11 * 1024 * 1024) },
+		body: "unread",
+	});
+	expect((await worker.fetch(declared, configured as never)).status).toBe(413);
+	expect(declared.bodyUsed).toBe(false);
 	expect(outgoing).toEqual([]);
 	expect(files.size).toBe(0);
 });
