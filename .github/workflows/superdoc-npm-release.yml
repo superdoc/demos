@@ -84,6 +84,36 @@ jobs:
       dry_run: ${{ needs.check.outputs.dry_run == 'true' }}
     secrets: inherit
 
+  # Advisory: reports when a demo held on an older version passes on the new one.
+  held-demos:
+    name: Retry held demos
+    needs: check
+    if: needs.check.outputs.update == 'true' && needs.check.outputs.deploy_current != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    outputs:
+      ready: ${{ steps.retry.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium
+        run: |
+          pnpm --dir tests install --frozen-lockfile
+          pnpm --dir tests exec playwright install --with-deps chromium
+      - name: Test held demos on the new version
+        id: retry
+        env:
+          SUPERDOC_VERSION: ${{ needs.check.outputs.version }}
+        run: node scripts/retry-held-demos.mjs "$SUPERDOC_VERSION"
+
   deploy:
     needs: [check, update]
     if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.update == 'true' && (needs.update.result == 'success' || (needs.update.result == 'skipped' && needs.check.outputs.deploy_current == 'true')) }}
@@ -121,7 +151,7 @@ jobs:
 
   notify:
     name: Notify Slack
-    needs: [check, update, deploy, record]
+    needs: [check, update, deploy, record, held-demos]
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && inputs.simulated_latest == '' && inputs.simulated_deployed == '' && !inputs.simulate_failure)) && (needs.check.result == 'failure' || needs.update.result == 'failure' || needs.deploy.result == 'failure' || needs.record.result == 'failure' || needs.check.result == 'cancelled' || needs.update.result == 'cancelled' || needs.deploy.result == 'cancelled' || needs.record.result == 'cancelled' || needs.deploy.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

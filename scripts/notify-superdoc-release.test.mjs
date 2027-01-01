@@ -155,6 +155,13 @@ test("successful deployments list every catalog demo with a production link", ()
   assert.ok(text.includes(`<${options.runUrl}|View workflow logs>`));
 });
 
+test("a held demo that passes on the new version is reported", () => {
+  const needs = { ...success, "held-demos": { result: "success", outputs: { ready: "Custom Word Editor" } } };
+  assert.match(buildNotification({ ...options, needs }).text, /^Version hold can be removed .*: Custom Word Editor$/m);
+  const held = { ...success, "held-demos": { result: "success", outputs: { ready: "" } } };
+  assert.equal(buildNotification({ ...options, needs: held }).text, buildNotification(options).text);
+});
+
 test("new demos in the catalog are included without changing notification code", () => {
   const { text } = buildNotification({ ...options, demos: [...demos, { title: "Future Demo", liveDemoUri: "/future/" }] });
   assert.ok(text.includes("<https://demos.superdoc.dev/future/|Future Demo>"));

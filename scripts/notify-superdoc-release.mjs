@@ -66,6 +66,8 @@ export function buildNotification({ needs, demos, version, dryRun, simulatedFail
   if (failed.length) lines.push(`Failed stage(s): ${failed.map((stage) => stages[stage]).join(", ")}`);
   if (cancelled.length) lines.push(`Cancelled stage(s): ${cancelled.map((stage) => stages[stage]).join(", ")}`);
   if (deployed && !dryRun && failed.includes("record")) lines.push("Deployment succeeded, but recording the deployed version failed; the next poll may retry.");
+  const ready = needs["held-demos"]?.outputs?.ready;
+  if (ready) lines.push(`Version hold can be removed (browser tests pass on this version): ${label(ready)}`);
   const demoHeading = deployed
     ? dryRun ? "Demos validated (links open the current production demos):" : "Demos updated:"
     : "Demos targeted (deployment not confirmed; links open current production):";
