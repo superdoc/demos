@@ -10,6 +10,16 @@ export type RetrievedChunk = {
 	metadata: string;
 };
 
+export type Citation = Pick<
+	RetrievedChunk,
+	| "blockId"
+	| "targetId"
+	| "targetType"
+	| "documentId"
+	| "filename"
+	| "contextType"
+> & { index: number; snippet: string; anchoredText?: unknown };
+
 /**
  * Excerpts are labelled with the chunk id, which is unique across documents.
  * Comment ids are not: two files can both contain comment "4".
@@ -25,8 +35,8 @@ export function formatExcerpts(chunks: RetrievedChunk[]): string {
 
 /** Turns the [cite:EXCERPT_ID] markers in an answer into numbered citations. */
 export function resolveCitations(rawAnswer: string, chunks: RetrievedChunk[]) {
-	const seen = new Map<string, { index: number }>();
-	const citations = [];
+	const seen = new Map<string, Citation>();
+	const citations: Citation[] = [];
 
 	for (const match of rawAnswer.matchAll(/\[cite:([^\]]+)\]/g)) {
 		const excerptId = match[1];
@@ -38,7 +48,7 @@ export function resolveCitations(rawAnswer: string, chunks: RetrievedChunk[]) {
 			if (chunk.metadata) meta = JSON.parse(chunk.metadata);
 		} catch {}
 
-		const citation = {
+		const citation: Citation = {
 			index: citations.length + 1,
 			blockId: chunk.blockId,
 			targetId: chunk.targetId,
