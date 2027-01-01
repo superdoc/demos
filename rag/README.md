@@ -63,9 +63,15 @@ DATABASE_URL=postgresql://...your-connection-string...
 OPENAI_API_KEY=sk-...
 ANTHROPIC_API_KEY=sk-ant-...
 INGEST_SERVICE_URL=http://localhost:4000
+AUTH_TOKEN=local-development-token
 EOF
 cd ../..
+
+# The ingest service reads .env. Use the same AUTH_TOKEN as above.
+cp .env.example .env
 ```
+
+`AUTH_TOKEN` is the secret the Worker and the ingest service share. The Worker accepts chunks only from a caller that sends it, and turns uploads off when it is not set.
 
 ### Run
 
@@ -75,6 +81,9 @@ bun run dev:api
 
 # Terminal 2: Frontend (Vite)
 bun run dev:web
+
+# Terminal 3: Ingest service
+bun run dev:ingest
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
@@ -99,6 +108,8 @@ cd apps/api
 wrangler secret put DATABASE_URL
 wrangler secret put OPENAI_API_KEY
 wrangler secret put ANTHROPIC_API_KEY
+wrangler secret put INGEST_SERVICE_URL
+wrangler secret put AUTH_TOKEN
 wrangler deploy
 
 # Deploy frontend to Cloudflare Pages

@@ -9,4 +9,5 @@ services:
       - PORT=4000
       - API_URL=${API_URL}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - AUTH_TOKEN=${AUTH_TOKEN:?Set AUTH_TOKEN to the same value as in the Worker}
     restart: unless-stopped

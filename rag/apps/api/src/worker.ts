@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { createNeonClient } from "./cf/neon";
 import { createR2Client } from "./cf/r2";
@@ -21,6 +22,18 @@ function json(data: unknown, status = 200): Response {
 	return Response.json(data, { status, headers: CORS_HEADERS });
 }
 
+function bearerToken(request: Request): string {
+	return request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
+}
+
+// Only the ingest service and the owner's own scripts hold AUTH_TOKEN. Without
+// it configured, nobody can use the routes that write chunks.
+function isService(request: Request, env: Env): boolean {
+	if (!env.AUTH_TOKEN) return false;
+	const digest = (value: string) => createHash("sha256").update(value).digest();
+	return timingSafeEqual(digest(bearerToken(request)), digest(env.AUTH_TOKEN));
+}
+
 const RAG_SYSTEM_PROMPT = `You are a document analysis assistant. Answer based ONLY on the provided document excerpts.
 
 When citing, use [cite:TARGET_ID] with the target_id from the excerpt label.
@@ -40,6 +53,10 @@ export default {
 			// POST /api/upload
 			if (url.pathname === "/api/upload" && request.method === "POST") {
 				return handleUpload(request, env);
+			}
+
+			if (url.pathname.startsWith("/api/ingest") && !isService(request, env)) {
+				return json({ error: "Unauthorized" }, 401);
 			}
 
 			// POST /api/ingest — CLI: file + pre-extracted chunks in one shot
@@ -106,6 +123,11 @@ export default {
 };
 
 async function handleUpload(request: Request, env: Env): Promise<Response> {
+	if (!env.INGEST_SERVICE_URL || !env.AUTH_TOKEN) {
+		console.warn("[upload] Set INGEST_SERVICE_URL and AUTH_TOKEN");
+		return json({ error: "Uploads are turned off on this server" }, 503);
+	}
+
 	const formData = await request.formData();
 	const file = formData.get("file") as File | null;
 	const fileHash = formData.get("hash") as string | null;
@@ -137,29 +159,22 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	await r2.upload(r2Key, await file.arrayBuffer());
 	await db.insertDocument(docId, file.name, r2Key, "processing", fileHash);
 
-	if (env.INGEST_SERVICE_URL) {
-		const ingestUrl = `${env.INGEST_SERVICE_URL}/ingest`;
-		console.log(`[upload] Triggering ingest: ${ingestUrl}`);
-		const headers: Record<string, string> = {
-			"Content-Type": "application/json",
-		};
-		if (env.AUTH_TOKEN) {
-			headers.Authorization = `Bearer ${env.AUTH_TOKEN}`;
-		}
-		try {
-			const ingestRes = await fetch(ingestUrl, {
-				method: "POST",
-				headers,
-				body: JSON.stringify({ documentId: docId, filename: file.name }),
-			});
-			console.log(
-				`[upload] Ingest response: ${ingestRes.status} ${await ingestRes.text()}`,
-			);
-		} catch (err) {
-			console.error(`[upload] Ingest webhook failed:`, err);
-		}
-	} else {
-		console.warn("[upload] No INGEST_SERVICE_URL configured");
+	const ingestUrl = `${env.INGEST_SERVICE_URL}/ingest`;
+	console.log(`[upload] Triggering ingest: ${ingestUrl}`);
+	try {
+		const ingestRes = await fetch(ingestUrl, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${env.AUTH_TOKEN}`,
+			},
+			body: JSON.stringify({ documentId: docId, filename: file.name }),
+		});
+		console.log(
+			`[upload] Ingest response: ${ingestRes.status} ${await ingestRes.text()}`,
+		);
+	} catch (err) {
+		console.error(`[upload] Ingest webhook failed:`, err);
 	}
 
 	return json({
