@@ -225,7 +225,10 @@ test("long questions and large files are refused before they cost anything", asy
 	// A declared length that cannot fit is refused without reading the body.
 	const declared = new Request("https://api.test/api/upload", {
 		method: "POST",
-		headers: { "Content-Length": String(11 * 1024 * 1024) },
+		headers: {
+			Authorization: `Bearer ${ALICE}`,
+			"Content-Length": String(11 * 1024 * 1024),
+		},
 		body: "unread",
 	});
 	expect((await worker.fetch(declared, configured as never)).status).toBe(413);
