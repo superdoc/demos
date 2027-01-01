@@ -17,12 +17,14 @@ test('the Pages proxy preserves authenticated API uploads, queries, and upstream
     assert.equal(request.headers.get('authorization'), 'Bearer room-token');
     assert.equal(request.headers.get('x-version-id'), 'snapshot-id');
     assert.equal(request.headers.get('host'), null);
+    assert.equal(request.headers.get('x-demo-visitor-ip'), '203.0.113.7');
     assert.equal(request.redirect, 'manual');
     assert.deepEqual(new Uint8Array(await request.arrayBuffer()), bytes);
     return upstreamResponse;
   });
   const response = await proxy.fetch(new Request('https://demos.superdoc.dev/version-history/api/rooms/shared/versions?limit=5', {
-    method: 'POST', headers: { Authorization: 'Bearer room-token', 'X-Version-Id': 'snapshot-id', Host: 'demos.superdoc.dev' }, body: bytes,
+    method: 'POST', headers: { Authorization: 'Bearer room-token', 'X-Version-Id': 'snapshot-id', Host: 'demos.superdoc.dev',
+      'CF-Connecting-IP': '203.0.113.7', 'X-Demo-Visitor-IP': '198.51.100.1' }, body: bytes,
   }), {});
   assert.equal(response, upstreamResponse);
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);

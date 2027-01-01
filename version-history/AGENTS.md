@@ -128,6 +128,11 @@ and each version's `<uuid>.docx`, `<uuid>.yjs`, `<uuid>.changes.json`. The versi
 index is written last. This is a single-process JSON/filesystem demo, not a
 multi-process transactional database. Keep a persistent volume for deployment.
 
+A cleanup every ten minutes deletes rooms idle for `ROOM_IDLE_HOURS` (default
+168). The modification time of the room directory records its last activity, so
+do not touch room directories from other code. A save over a storage limit
+returns 507 and a session over the visitor limit returns 429.
+
 Names in URL parameters are demo identities, not authentication. Native actor
 claims are not verified here. Production applications must issue trusted
 identities and verify claims themselves.

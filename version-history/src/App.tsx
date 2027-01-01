@@ -114,7 +114,7 @@ function Workspace({ session }: { session: RoomSession }) {
       {openError && <p className="changes-message error" role="alert">{openError}</p>}
       {history.listError && <div className="changes-message error" role="alert">{history.listError} <button onClick={() => void history.refresh()}>Refresh versions</button></div>}
       <div ref={setChangesPanel} className="changes-slot" hidden={!selected} />
-      <p className="history-note">Shared room: {session.roomId}. Versions refresh every 5 seconds.</p>
+      <p className="history-note">Shared room: {session.roomId}. Versions refresh every 5 seconds. The room is deleted after 7 days without activity.</p>
     </aside>
   </div>;
 }

@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, statfs, utimes, writeFile } from 'node:fs/promises';
+import { BlockList, isIPv6 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hocuspocus } from '@hocuspocus/server';
@@ -14,6 +15,27 @@ const validId = /^[a-zA-Z0-9_-]{1,80}$/;
 const uuid = /^[a-f0-9-]{36}$/i;
 const maximumSessions = 10_000;
 const maximumUnauthenticatedBytes = 1024 * 1024;
+const megabyte = 1024 * 1024;
+const minute = 60_000;
+const cleanupInterval = 10 * minute;
+const defaultLimits = {
+  roomIdleMs: 7 * 24 * 60 * minute,
+  sessionIdleMs: 24 * 60 * minute,
+  roomVersions: 100,
+  roomBytes: 250 * megabyte,
+  liveDocumentBytes: 32 * megabyte,
+  // Saves stop while this much of the disk is still free, so that live
+  // documents can keep storing edits.
+  reservedBytes: 256 * megabyte,
+  // Sessions per cleanup interval. The gallery proxy reaches the server from a
+  // few shared addresses, so an address may open more than one visitor can.
+  visitorSessions: 60,
+  addressSessions: 600,
+};
+const roomFiles = new Set(['room.json', 'room.yjs', 'versions.json', 'changes.json']);
+const loopback = new BlockList();
+loopback.addSubnet('127.0.0.0', 8, 'ipv4');
+loopback.addAddress('::1', 'ipv6');
 
 async function readJson(file, fallback) {
   try { return JSON.parse(await readFile(file, 'utf8')); }
@@ -37,7 +59,21 @@ async function body(request, limit) {
   return Buffer.concat(chunks);
 }
 
-export function createBackend({ dataDirectory = path.join(root, 'server/data') } = {}) {
+// An IPv6 visitor usually controls a whole /64, so count that as one address.
+function network(address) {
+  if (!isIPv6(address)) return address;
+  const [head, tail = ''] = address.split('::');
+  const start = head ? head.split(':') : [];
+  const end = tail ? tail.split(':') : [];
+  const zeros = Array(Math.max(0, 8 - start.length - end.length)).fill('0');
+  return [...start, ...zeros, ...end].slice(0, 4).join(':');
+}
+
+// Behind Railway every connection comes from its proxy, which reports the
+// caller in X-Real-IP. Elsewhere that header could come from anyone.
+export function createBackend({ dataDirectory = path.join(root, 'server/data'), limits: overrides, behindProxy = false } = {}) {
+  const limits = { ...defaultLimits, ...overrides };
+  const openedSessions = new Map();
   const rooms = new Map();
   const loadingRooms = new Map();
   const sessions = new Map();
@@ -56,27 +92,65 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     if (session?.roomId !== roomId) return null;
     sessions.delete(token);
     sessions.set(token, session);
+    session.usedAt = Date.now();
     return session;
   }
 
   function enqueue(id, task) {
     const next = (roomWrites.get(id) ?? Promise.resolve()).catch(() => {}).then(task);
     roomWrites.set(id, next);
+    const settled = () => { if (roomWrites.get(id) === next) roomWrites.delete(id); };
+    next.then(settled, settled);
     return next;
+  }
+
+  function count(key, limit) {
+    const opened = (openedSessions.get(key) ?? 0) + 1;
+    openedSessions.set(key, opened);
+    return opened <= limit;
+  }
+
+  function mayOpenSession(request) {
+    const address = (behindProxy && request.headers['x-real-ip']) || request.socket.remoteAddress;
+    if (loopback.check(address, isIPv6(address) ? 'ipv6' : 'ipv4')) return true;
+    // Callers can invent this header, so it only ever narrows the address limit.
+    const visitor = request.headers['x-demo-visitor-ip'];
+    return count(network(address), limits.addressSessions)
+      && (!visitor || count(`${network(address)} ${network(visitor)}`, limits.visitorSessions));
+  }
+
+  async function requireSpace(room, incoming) {
+    await mkdir(room.directory, { recursive: true });
+    const files = await readdir(room.directory);
+    const sizes = await Promise.all(files.map(async (name) => (await stat(path.join(room.directory, name))).size));
+    if (sizes.reduce((total, size) => total + size, incoming) > limits.roomBytes) {
+      throw Object.assign(new Error('This document has reached the storage limit of this demo.'), { status: 507 });
+    }
+    const disk = await statfs(room.directory);
+    const reserved = Math.min(limits.reservedBytes, disk.blocks * disk.bsize / 10);
+    if (disk.bavail * disk.bsize - incoming < reserved) {
+      throw Object.assign(new Error('This demo is out of storage. Try again later.'), { status: 507 });
+    }
   }
 
   // Loading a room only reads. Its directory is created by the first write, so
   // opening a session costs no storage.
   async function roomFor(id) {
     if (!validId.test(id)) throw Object.assign(new Error('Invalid room ID'), { status: 400 });
-    if (rooms.has(id)) return rooms.get(id);
+    if (rooms.has(id)) {
+      const room = rooms.get(id);
+      room.usedAt = Date.now();
+      return room;
+    }
     if (!loadingRooms.has(id)) loadingRooms.set(id, (async () => {
+      // The room may be in the middle of being deleted.
+      await roomWrites.get(id)?.catch(() => {});
       const directory = path.join(dataDirectory, id);
       const metadata = await readJson(path.join(directory, 'room.json'), { ready: false });
       const versions = await readJson(path.join(directory, 'versions.json'), []);
       const records = await readJson(path.join(directory, 'changes.json'), []);
       const room = { id, directory, documentId: `version-history-${id}`, ready: metadata.ready,
-        initializer: null, versions, records };
+        initializer: null, versions, records, usedAt: Date.now() };
       rooms.set(id, room);
       return room;
     })().finally(() => loadingRooms.delete(id)));
@@ -93,6 +167,46 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     if (!match) throw new Error('Unknown collaboration document');
     return match[1];
   }
+
+  const isOpen = (id) => [...collaboration.documents.keys()].some((name) => roomIdFromDocument(name) === id);
+
+  // A room's directory changes with every write and is touched when someone
+  // opens the room, so its time survives restarts as the last activity.
+  async function isIdle(id) {
+    const directory = path.join(dataDirectory, id);
+    const { mtimeMs } = await stat(directory);
+    const files = await readdir(directory);
+    // Leave a directory alone when something other than a room is in it.
+    if (files.length && !files.some((name) => roomFiles.has(name))) return false;
+    const since = Date.now() - limits.roomIdleMs;
+    return mtimeMs <= since && !isOpen(id) && !(rooms.get(id)?.usedAt > since);
+  }
+
+  async function cleanUp() {
+    openedSessions.clear();
+    for (const [token, session] of sessions) {
+      if (session.usedAt > Date.now() - limits.sessionIdleMs) break;
+      sessions.delete(token);
+    }
+    for (const [id, room] of rooms) {
+      if (!isOpen(id) && room.usedAt <= Date.now() - limits.sessionIdleMs) rooms.delete(id);
+    }
+    const entries = await readdir(dataDirectory, { withFileTypes: true }).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !validId.test(entry.name) || !await isIdle(entry.name)) continue;
+      await enqueue(entry.name, async () => {
+        if (!await isIdle(entry.name)) return;
+        rooms.delete(entry.name);
+        await rm(path.join(dataDirectory, entry.name), { recursive: true, force: true });
+        console.log(`Deleted idle room ${entry.name}`);
+      });
+    }
+  }
+  const cleanupTimer = setInterval(() => cleanUp().catch((error) => console.error('Cleanup failed', error)), cleanupInterval);
+  cleanupTimer.unref();
 
   const collaboration = new Hocuspocus({
     quiet: true,
@@ -116,7 +230,13 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     async onStoreDocument({ documentName, document }) {
       const room = await roomFor(roomIdFromDocument(documentName));
       const bytes = encodeStateAsUpdate(document);
-      await enqueue(room.id, () => writeRoomFile(room, 'room.yjs', bytes));
+      if (bytes.length > limits.liveDocumentBytes) {
+        console.warn(`Did not store ${documentName}: ${bytes.length} bytes`);
+        return;
+      }
+      // Hocuspocus rethrows a failed store, which would end the process.
+      await enqueue(room.id, () => writeRoomFile(room, 'room.yjs', bytes))
+        .catch((error) => console.error(`Could not store ${documentName}`, error));
     },
   });
 
@@ -153,10 +273,14 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
         if (!room.ready && room.initializer && room.initializer !== input.clientId) {
           return json(202, { status: 'initializing' });
         }
+        if (!mayOpenSession(request)) {
+          return json(429, { error: 'Too many new sessions. Wait ten minutes, then try again.' });
+        }
         if (!room.ready) room.initializer = input.clientId;
+        else await utimes(room.directory, new Date(), new Date());
         const token = randomUUID();
         const user = { id: input.clientId, name: input.name.trim().slice(0, 80), email: `${input.clientId}@demo.local` };
-        const session = { token, roomId: id, clientId: input.clientId, user };
+        const session = { token, roomId: id, clientId: input.clientId, user, usedAt: Date.now() };
         addSession(session);
         return json(200, { roomId: id, documentId: room.documentId, token, user,
           mode: room.ready ? 'join' : 'create' });
@@ -173,6 +297,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
           if (!document || document.getMap('content').size === 0) return json(409, { error: 'Room is not initialized' });
           const bytes = encodeStateAsUpdate(document);
           await enqueue(id, async () => {
+            await requireSpace(room, bytes.length);
             await writeRoomFile(room, 'room.yjs', bytes);
             await writeRoomFile(room, 'room.json', JSON.stringify({ ready: true }));
             room.ready = true;
@@ -192,6 +317,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
             if (!existing || (record.provenance === 'authored' && existing.provenance !== 'authored')) known.set(record.id, record);
           }
           const records = [...known.values()];
+          await requireSpace(room, JSON.stringify(items).length);
           await writeRoomFile(room, 'changes.json', JSON.stringify(records));
           room.records = records;
         });
@@ -225,6 +351,10 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
           if (checkpoint && checkpoint.baseVersionId !== (room.versions[0]?.id ?? null)) {
             throw Object.assign(new Error('Another user saved a version. Refresh the version list and save again.'), { status: 409 });
           }
+          if (room.versions.length >= limits.roomVersions) {
+            throw Object.assign(new Error(`This document already has ${limits.roomVersions} versions, the most this demo keeps.`), { status: 507 });
+          }
+          await requireSpace(room, bytes.length + (state?.length ?? 0));
           const records = checkpoint ? intervalRecords(room.records, checkpoint, room.versions[0]) : [];
           const entry = { id: idempotencyId, number: (room.versions[0]?.number ?? 0) + 1,
             createdAt: new Date().toISOString(), createdBy: session.user, bytes: bytes.length,
@@ -324,7 +454,9 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     previews,
     server,
     collaboration,
+    cleanUp,
     async close() {
+      clearInterval(cleanupTimer);
       await collaboration.destroy();
       await Promise.all([...previews.values()].map(({ provider }) => provider.destroy()));
       await Promise.allSettled(roomWrites.values());
@@ -341,7 +473,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     || (path.resolve(dataDirectory) !== path.resolve(mountPath) && !path.resolve(dataDirectory).startsWith(path.resolve(mountPath) + path.sep)))) {
     throw new Error('Attach a persistent volume and set DATA_DIRECTORY inside it before deploying version history to Railway');
   }
-  const backend = createBackend({ dataDirectory });
+  const roomIdleHours = Number(process.env.ROOM_IDLE_HOURS ?? 7 * 24);
+  if (!(roomIdleHours > 0)) throw new Error('ROOM_IDLE_HOURS must be a positive number');
+  const backend = createBackend({
+    dataDirectory,
+    limits: { roomIdleMs: roomIdleHours * 60 * minute },
+    behindProxy: !!process.env.RAILWAY_ENVIRONMENT_ID,
+  });
   const port = Number(process.env.PORT ?? 4191);
   backend.server.listen(port, process.env.HOST ?? '127.0.0.1', () => console.log(`Version history backend: http://127.0.0.1:${port}`));
   let closing = false;

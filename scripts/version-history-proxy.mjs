@@ -17,6 +17,10 @@ export function createVersionHistoryProxy(backendUrl, fetchBackend = fetch) {
       upstream.search = url.search;
       const forwarded = new Request(upstream, request);
       forwarded.headers.delete('host');
+      // The backend limits new sessions per visitor.
+      const visitor = request.headers.get('cf-connecting-ip');
+      if (visitor) forwarded.headers.set('x-demo-visitor-ip', visitor);
+      else forwarded.headers.delete('x-demo-visitor-ip');
       // Return the upstream response intact, including WebSocket upgrades.
       return fetchBackend(new Request(forwarded, { redirect: 'manual' }));
     },

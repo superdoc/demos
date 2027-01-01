@@ -135,5 +135,11 @@ the existing Railway token select the backend. API-capable published dependency
 versions are required before deploying this migration; local source artifacts
 are not a release substitute.
 
+The server deletes a room 7 days after its last activity. Set
+`ROOM_IDLE_HOURS` to change that, and the note in `src/App.tsx` with it. A room
+holds up to 100 versions and 250 MB, saves stop when the volume is almost full,
+and each visitor can open 60 sessions in ten minutes. `defaultLimits` in
+`server/server.mjs` sets these values.
+
 See [AGENTS.md](AGENTS.md) for component boundaries, record/checkpoint contracts,
 storage files, authentication assumptions, and integration details.

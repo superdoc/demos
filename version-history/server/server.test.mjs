@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,15 +24,15 @@ test('Railway startup refuses ephemeral storage and data outside its persistent 
   }
 });
 
-async function start(directory) {
-  const backend = createBackend({ dataDirectory: directory });
+async function start(directory, options) {
+  const backend = createBackend({ dataDirectory: directory, ...options });
   await new Promise((resolve) => backend.server.listen(0, '127.0.0.1', resolve));
   return { ...backend, url: `http://127.0.0.1:${backend.server.address().port}` };
 }
 
-async function session(server, room, name, clientId = randomUUID()) {
+async function session(server, room, name, clientId = randomUUID(), headers = {}) {
   return fetch(`${server.url}/api/rooms/${room}/session`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, clientId }),
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ name, clientId }),
   });
 }
 
@@ -299,6 +299,69 @@ test('a connection that never presents a session is closed when it sends too muc
   const message = Buffer.concat([Buffer.from([name.length]), name, Buffer.from([0]), Buffer.alloc(2 * 1024 * 1024)]);
   socket.send(message);
   await closed;
+});
+
+test('cleanup deletes rooms nobody uses and keeps the others', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-cleanup-'));
+  const hour = 60 * 60 * 1000;
+  let server = await start(directory, { limits: { roomIdleMs: hour } });
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const age = (room) => utimes(path.join(directory, room), new Date(Date.now() - 2 * hour), new Date(Date.now() - 2 * hour));
+  for (const room of ['idle', 'returning', 'connected', 'active']) {
+    await initialize(server, room, await (await session(server, room, 'Alice')).json());
+  }
+  await server.close();
+  server = await start(directory, { limits: { roomIdleMs: hour } });
+  await mkdir(path.join(directory, 'backups'));
+  await writeFile(path.join(directory, 'backups/notes.txt'), 'Not a room');
+  await mkdir(path.join(directory, 'never-used'));
+  for (const name of ['idle', 'returning', 'connected', 'backups', 'never-used']) await age(name);
+
+  const returning = await (await session(server, 'returning', 'Alice')).json();
+  const connection = await server.collaboration.openDirectConnection('sd2/v1/version-history-connected');
+  await server.cleanUp();
+  await connection.disconnect();
+  assert.deepEqual((await readdir(directory)).sort(), ['active', 'backups', 'connected', 'returning']);
+  assert.equal(returning.mode, 'join');
+  // The same link starts over with an empty room.
+  assert.equal((await (await session(server, 'idle', 'Alice')).json()).mode, 'create');
+});
+
+test('a room stops accepting versions at its limits and keeps what it has', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-limits-'));
+  const bytes = await readFile(new URL('../public/document.docx', import.meta.url));
+  const server = await start(directory, { limits: { roomVersions: 2, roomBytes: bytes.length * 3.5 } });
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const save = async (room, owner, body) => (await fetch(`${server.url}/api/rooms/${room}/versions`, {
+    method: 'POST', headers: { ...authorization(owner), 'X-Version-Id': randomUUID() }, body,
+  })).status;
+  const open = async (room) => {
+    const owner = await (await session(server, room, 'Alice')).json();
+    await initialize(server, room, owner);
+    return owner;
+  };
+  const many = await open('many');
+  assert.deepEqual([await save('many', many, bytes), await save('many', many, bytes), await save('many', many, bytes)], [201, 201, 507]);
+  const large = await open('large');
+  assert.deepEqual([await save('large', large, Buffer.concat([bytes, bytes, bytes])), await save('large', large, bytes)], [201, 507]);
+  const list = await fetch(`${server.url}/api/rooms/large/versions`, { headers: authorization(large) });
+  assert.equal((await list.json()).length, 1);
+});
+
+test('new sessions are limited per visitor and per address', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-visitors-'));
+  const server = await start(directory, { behindProxy: true, limits: { visitorSessions: 2, addressSessions: 4 } });
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const open = async (address, visitor) => (await session(server, randomUUID(), 'Alice', randomUUID(), {
+    'X-Real-IP': address, ...(visitor && { 'X-Demo-Visitor-IP': visitor }),
+  })).status;
+  const gallery = '2001:db8:1::1';
+  assert.deepEqual([await open(gallery, '203.0.113.1'), await open(gallery, '203.0.113.1'), await open(gallery, '203.0.113.1')], [200, 200, 429]);
+  assert.equal(await open(gallery, '203.0.113.2'), 200);
+  assert.equal(await open('2001:db8:1:0:5::2', '203.0.113.3'), 429);
+  assert.equal(await open('198.51.100.1'), 200);
+  await server.cleanUp();
+  assert.equal(await open(gallery, '203.0.113.1'), 200);
 });
 
 test('one initializer owns a room; other users join only after initialization', async (t) => {
