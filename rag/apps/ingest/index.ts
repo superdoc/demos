@@ -30,7 +30,7 @@ if (!AUTH_TOKEN) {
 
 const embed = createEmbeddingClient(OPENAI_KEY);
 
-Bun.serve({
+const server = Bun.serve({
 	port: PORT,
 	async fetch(req) {
 		const url = new URL(req.url);
@@ -69,7 +69,7 @@ Bun.serve({
 	},
 });
 
-console.log(`Ingest service → http://localhost:${PORT}`);
+console.log(`Ingest service → http://localhost:${server.port}`);
 
 async function processDocument(documentId: number, filename: string) {
 	console.log(`[ingest] Processing: ${filename} (doc ${documentId})`);
