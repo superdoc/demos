@@ -1,4 +1,4 @@
-import { createSuperDocClient } from "@superdoc-dev/sdk";
+import { createSuperDocClient } from "@superdoc/sdk";
 
 export type TableContext = {
 	/**
@@ -38,7 +38,16 @@ export type ExtractedComment = {
 
 export type ExtractedTrackChange = {
 	id: string;
-	type: "insert" | "delete" | "format";
+	type:
+		| "insertion"
+		| "deletion"
+		| "replacement"
+		| "formatting"
+		| "move"
+		| "structural"
+		| "insert"
+		| "delete"
+		| "format";
 	author?: string;
 	excerpt?: string;
 	blockId?: string;

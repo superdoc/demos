@@ -7,7 +7,6 @@
 		"dev": "bun --env-file=../../.env --hot index.ts"
 	},
 	"dependencies": {
-		"@docrag/shared": "workspace:*",
-		"@superdoc-dev/cli": "0.22.1-next.4"
+		"@docrag/shared": "workspace:*"
 	}
 }

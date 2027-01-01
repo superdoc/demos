@@ -52,6 +52,7 @@ const packages = [
     manager: "npm",
     dependencies: { "@superdoc/sdk": collaborationVersions["@superdoc/sdk"] },
   },
+  { directory: "rag/packages/shared", manifest: "rag/packages/shared/package.json", manager: "bun", dependencies: { "@superdoc/sdk": versions["@superdoc/sdk"] } },
 ];
 
 for (const entry of packages) {
@@ -61,7 +62,7 @@ for (const entry of packages) {
   if (exception) console.log(`${exception.channel === "next" ? "Advancing Next release for" : "Keeping pinned"} ${exception.id}: ${exception.reason}`);
   const plan = dependencyUpdatePlan(entry, exceptions);
   for (const [name, version] of Object.entries(plan.dependencies)) manifest.dependencies[name] = version;
-  await writeFile(entry.manifest, `${JSON.stringify(manifest, null, manifest.name === "@docrag/web" ? "\t" : 2)}\n`);
+  await writeFile(entry.manifest, `${JSON.stringify(manifest, null, manifest.name?.startsWith("@docrag/") ? "\t" : 2)}\n`);
 
   const result = spawnSync(entry.manager, plan.args, { cwd: entry.directory, stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);

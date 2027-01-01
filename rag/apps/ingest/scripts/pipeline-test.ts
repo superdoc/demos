@@ -16,9 +16,7 @@
  *     has any non-empty text in it.
  *   - Documents with no tables emit zero row chunks.
  *
- * Uses whichever `@superdoc-dev/cli` is installed in the workspace. Pin to
- * a version that ships the paragraph-granular table extraction in
- * `apps/ingest/package.json` before running.
+ * Uses the `@superdoc/sdk` version pinned in `packages/shared/package.json`.
  */
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";

@@ -1,4 +1,5 @@
 rag/apps/web/package.json
+rag/packages/shared/package.json
 rag/bun.lock
 custom-word-editor/package.json
 custom-word-editor/pnpm-lock.yaml

@@ -48,9 +48,9 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
     version: '2.31.0-next.8', channel: 'next', reason: 'Track Next agent cursor support',
   };
   await writeFile(path.join(root, 'demos.json'), JSON.stringify(demos));
-  for (const directory of [...directories, 'canonical-collaboration-demo/server']) {
+  for (const directory of [...directories, 'canonical-collaboration-demo/server', 'rag/packages/shared']) {
     await mkdir(path.join(root, directory), { recursive: true });
-    const dependencies = directory.endsWith('/server') ? { '@superdoc/sdk': '2.29.0' }
+    const dependencies = directory.endsWith('/server') || directory.endsWith('/shared') ? { '@superdoc/sdk': '2.29.0' }
       : { superdoc: directory.endsWith('/client') ? '2.31.0-next.8' : directory === 'version-history' ? '2.30.0-next.4' : '2.29.0' };
     if (directory.endsWith('/client')) dependencies['@superdoc/react'] = '2.29.0';
     await writeFile(path.join(root, directory, 'package.json'), JSON.stringify({ name: directory, dependencies }));
@@ -104,6 +104,8 @@ test('the stable updater preserves stable/prerelease exceptions and reports the 
   assert.deepEqual(calls.find((call) => call.directory === 'canonical-collaboration-demo/server').args, ['install', '@superdoc/sdk@3.1.0-next.14', '--save-exact']);
   const server = JSON.parse(await readFile(path.join(root, 'canonical-collaboration-demo/server/package.json'), 'utf8'));
   assert.equal(server.dependencies['@superdoc/sdk'], '3.1.0-next.14');
+  const docragExtraction = JSON.parse(await readFile(path.join(root, 'rag/packages/shared/package.json'), 'utf8'));
+  assert.equal(docragExtraction.dependencies['@superdoc/sdk'], '3.0.0');
   assert.equal(await dependency('canonical-collaboration-demo/client'), '2.32.0-next.14');
   const updatedDemos = JSON.parse(await readFile(path.join(root, 'demos.json'), 'utf8'));
   assert.equal(updatedDemos.find((demo) => demo.id === 'canonical-collaboration-demo/client').superdocVersionException.version, '2.32.0-next.14');
