@@ -28,6 +28,14 @@ const bucket = {
 		files.has(key) ? { body: files.get(key) } : null,
 	delete: async (key: string) => void files.delete(key),
 };
+const counts = new Map<string, number>();
+const limiter = (limit: number) => ({
+	limit: async ({ key }: { key: string }) => {
+		const id = `${limit}/${key}`;
+		counts.set(id, (counts.get(id) ?? 0) + 1);
+		return { success: (counts.get(id) ?? 0) <= limit };
+	},
+});
 const configured = {
 	DOCS_BUCKET: bucket,
 	DATABASE_URL: "postgres://test",
@@ -35,6 +43,8 @@ const configured = {
 	ANTHROPIC_API_KEY: "anthropic",
 	INGEST_SERVICE_URL: "https://ingest.test",
 	AUTH_TOKEN: TOKEN,
+	VISITOR_LIMITER: limiter(10),
+	TOTAL_LIMITER: limiter(60),
 };
 
 const realFetch = globalThis.fetch;
@@ -42,6 +52,7 @@ const outgoing: Array<{ url: string; headers: Headers }> = [];
 
 beforeEach(async () => {
 	files.clear();
+	counts.clear();
 	outgoing.length = 0;
 	await pg.exec("TRUNCATE documents CASCADE");
 	globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -60,10 +71,16 @@ function call(
 	{
 		token,
 		body,
+		ip = "203.0.113.1",
 		env = {},
-	}: { token?: string; body?: BodyInit; env?: Record<string, unknown> } = {},
+	}: {
+		token?: string;
+		body?: BodyInit;
+		ip?: string;
+		env?: Record<string, unknown>;
+	} = {},
 ) {
-	const headers = new Headers();
+	const headers = new Headers({ "CF-Connecting-IP": ip });
 	if (token) headers.set("Authorization", `Bearer ${token}`);
 	return worker.fetch(
 		new Request(`https://api.test${path}`, { method, headers, body }),
@@ -142,4 +159,39 @@ test("uploads are refused when the ingest service is not set up", async () => {
 	}
 	expect(files.size).toBe(0);
 	expect((await pg.sql`SELECT id FROM documents`).rows).toEqual([]);
+});
+
+const ask = (ip: string, question = "") =>
+	call("POST", "/api/query", { ip, body: JSON.stringify({ question }) });
+
+test("one visitor cannot use up the demo for the others", async () => {
+	for (let i = 0; i < 10; i++) {
+		expect((await ask("2001:db8::1")).status).toBe(400);
+	}
+	expect((await ask("2001:db8::1")).status).toBe(429);
+	// Another address in the same /64 is the same visitor.
+	expect((await ask("2001:db8:0:0:ffff::2")).status).toBe(429);
+	expect((await ask("2001:db8:0:1::1")).status).toBe(400);
+	expect((await ask("203.0.113.9")).status).toBe(400);
+	// Uploads have their own allowance.
+	expect(
+		(await call("POST", "/api/upload", { ip: "2001:db8::1", body: docx() }))
+			.status,
+	).toBe(200);
+});
+
+test("all visitors together have a limit", async () => {
+	for (let i = 0; i < 60; i++) {
+		expect((await ask(`203.0.113.${i}`)).status).toBe(400);
+	}
+	expect((await ask("203.0.113.200")).status).toBe(429);
+});
+
+test("long questions and large files are refused before they cost anything", async () => {
+	expect((await ask("203.0.113.1", "a".repeat(1001))).status).toBe(400);
+	const body = new FormData();
+	body.set("file", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "a.docx"));
+	expect((await call("POST", "/api/upload", { body })).status).toBe(413);
+	expect(outgoing).toEqual([]);
+	expect(files.size).toBe(0);
 });

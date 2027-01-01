@@ -156,6 +156,7 @@ export function ChatPanel({ onCitationClick, disabled }: Props) {
 			<div className="chat-input">
 				<input
 					placeholder="Ask about your documents..."
+					maxLength={1000}
 					value={input}
 					onChange={(e) => setInput(e.target.value)}
 					onKeyDown={(e) => e.key === "Enter" && handleSend()}

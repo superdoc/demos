@@ -10,7 +10,12 @@ interface Env {
 	ANTHROPIC_API_KEY: string;
 	INGEST_SERVICE_URL?: string;
 	AUTH_TOKEN?: string;
+	VISITOR_LIMITER: RateLimit;
+	TOTAL_LIMITER: RateLimit;
 }
+
+const MAX_QUESTION_LENGTH = 1000;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 const CORS_HEADERS = {
 	"Access-Control-Allow-Origin": "*",
@@ -34,6 +39,36 @@ function isService(request: Request, env: Env): boolean {
 	return timingSafeEqual(digest(bearerToken(request)), digest(env.AUTH_TOKEN));
 }
 
+// An IPv6 visitor usually controls a whole /64, so count that as one address.
+function visitorAddress(request: Request): string {
+	const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+	if (!ip.includes(":")) return ip;
+	const [head, tail = ""] = ip.split("::");
+	const start = head ? head.split(":") : [];
+	const end = tail ? tail.split(":") : [];
+	const zeros = Array(Math.max(0, 8 - start.length - end.length)).fill("0");
+	return [...start, ...zeros, ...end].slice(0, 4).join(":");
+}
+
+async function isOverLimit(
+	route: "query" | "upload",
+	request: Request,
+	env: Env,
+): Promise<boolean> {
+	const visitor = await env.VISITOR_LIMITER.limit({
+		key: `${route}:${visitorAddress(request)}`,
+	});
+	if (!visitor.success) return true;
+	return !(await env.TOTAL_LIMITER.limit({ key: route })).success;
+}
+
+function tooManyRequests(): Response {
+	return json(
+		{ error: "Too many requests. Wait a minute, then try again." },
+		429,
+	);
+}
+
 const RAG_SYSTEM_PROMPT = `You are a document analysis assistant. Answer based ONLY on the provided document excerpts.
 
 When citing, use [cite:TARGET_ID] with the target_id from the excerpt label.
@@ -52,6 +87,7 @@ export default {
 		try {
 			// POST /api/upload
 			if (url.pathname === "/api/upload" && request.method === "POST") {
+				if (await isOverLimit("upload", request, env)) return tooManyRequests();
 				return handleUpload(request, env);
 			}
 
@@ -71,6 +107,7 @@ export default {
 
 			// POST /api/query
 			if (url.pathname === "/api/query" && request.method === "POST") {
+				if (await isOverLimit("query", request, env)) return tooManyRequests();
 				return handleQuery(request, env);
 			}
 
@@ -128,6 +165,13 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 		return json({ error: "Uploads are turned off on this server" }, 503);
 	}
 
+	const tooLarge = () =>
+		json({ error: "Upload a file smaller than 10 MB" }, 413);
+	// The form adds a little to the file, so this only skips reading a body that
+	// cannot fit.
+	const bodyBytes = Number(request.headers.get("Content-Length"));
+	if (bodyBytes > MAX_UPLOAD_BYTES + 64 * 1024) return tooLarge();
+
 	const formData = await request.formData();
 	const file = formData.get("file") as File | null;
 	const fileHash = formData.get("hash") as string | null;
@@ -135,6 +179,7 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	if (!file?.name.endsWith(".docx")) {
 		return json({ error: "Upload a .docx file" }, 400);
 	}
+	if (file.size > MAX_UPLOAD_BYTES) return tooLarge();
 
 	const db = createNeonClient(env.DATABASE_URL);
 	const r2 = createR2Client(env.DOCS_BUCKET);
@@ -273,6 +318,12 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 
 	if (!question) {
 		return json({ error: "Question required" }, 400);
+	}
+	if (question.length > MAX_QUESTION_LENGTH) {
+		return json(
+			{ error: `Ask a question of up to ${MAX_QUESTION_LENGTH} characters` },
+			400,
+		);
 	}
 
 	const embedRes = await fetch("https://api.openai.com/v1/embeddings", {

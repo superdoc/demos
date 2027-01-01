@@ -117,6 +117,8 @@ cd ../..
 bun run deploy:web
 ```
 
+`apps/api/wrangler.toml` limits each visitor to 10 questions and 10 uploads a minute, and all visitors together to 60 of each. Cloudflare counts these per location, so also set a monthly spending limit on the OpenAI and Anthropic keys.
+
 ### Ingest Service (VM)
 
 For automated ingestion, deploy the Docker service to a VM:

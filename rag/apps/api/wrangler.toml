@@ -8,6 +8,18 @@ binding = "DOCS_BUCKET"
 bucket_name = "rag-demo-docs"
 remote = true
 
+# Anonymous visitors spend the OpenAI and Anthropic keys. Each limit counts
+# requests per minute in one Cloudflare location.
+[[ratelimits]]
+name = "VISITOR_LIMITER"
+namespace_id = "4101"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "TOTAL_LIMITER"
+namespace_id = "4102"
+simple = { limit = 60, period = 60 }
+
 [vars]
 ENVIRONMENT = "production"
 
