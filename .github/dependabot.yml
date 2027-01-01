@@ -1,0 +1,49 @@
+version: 2
+
+# scripts/update-superdoc.mjs updates the SuperDoc packages, so they are ignored here.
+# Major versions are ignored because demo code is written for a specific major.
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /canonical-collaboration-demo/client
+      - /canonical-collaboration-demo/server
+      - /custom-word-editor
+      - /e-sign-demo
+      - /homepage-examples/*
+      - /pageless-word-editing
+      - /template-builder-document-api-v2-demo
+      - /tests
+      - /version-history
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        patterns: ["*"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: superdoc
+      - dependency-name: "@superdoc/*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: bun
+    directory: /rag
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      bun:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: superdoc
+      - dependency-name: "@superdoc/*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
