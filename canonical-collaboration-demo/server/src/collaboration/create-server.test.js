@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import test from 'node:test';
+import WebSocket, { WebSocketServer } from 'ws';
 import { Doc, encodeStateAsUpdate } from 'yjs';
 import { createCollaborationServer } from './create-server.js';
 
@@ -47,4 +49,23 @@ test('loads and stores Yjs state through the configured adapter', async () => {
   await server.configuration.onStoreDocument({ documentName: 'sd2/v1/contract-42', document: target });
   assert.equal(stored[0].roomName, 'sd2/v1/contract-42');
   assert.ok(stored[0].state instanceof Uint8Array);
+});
+
+test('an undecodable message closes only its own connection', async (t) => {
+  const { server } = fixture(null);
+  const connected = new Promise((resolve) => { server.configuration.extensions.push({ connected: async () => resolve() }); });
+  const websocket = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  websocket.on('connection', (socket, request) => server.handleConnection(socket, request));
+  await once(websocket, 'listening');
+  const connection = new WebSocket(`ws://127.0.0.1:${websocket.address().port}`);
+  t.after(async () => { connection.terminate(); await server.destroy(); websocket.close(); });
+  await once(connection, 'open');
+  const string = (value) => Buffer.concat([Buffer.from([value.length]), Buffer.from(value)]);
+  const name = string('sd2/v1/contract-42');
+  connection.send(Buffer.concat([name, Buffer.from([2, 0]), string('token')]));
+  await connected;
+  const closed = once(connection, 'close');
+  // A stateless message whose one-byte text is not valid UTF-8.
+  connection.send(Buffer.concat([name, Buffer.from([5, 1, 0xff])]));
+  assert.equal((await closed)[0], 4403);
 });

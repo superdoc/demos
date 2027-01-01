@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
 import { Doc, Text, Map as YMap, encodeStateAsUpdate, encodeStateVector } from 'yjs';
 import { createBackend } from './server.mjs';
 
@@ -148,6 +149,25 @@ test('an invalid WebSocket frame closes only its own connection', async (t) => {
   socket.on('data', () => {});
   socket.write(Buffer.from([0xff, 0x80, 0, 0, 0, 0]));
   await closed;
+  assert.equal((await fetch(`${server.url}/api/health`)).status, 200);
+});
+
+test('an undecodable collaboration message closes only its own connection', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-message-'));
+  const server = await start(directory);
+  const owner = await (await session(server, 'message', 'Alice')).json();
+  const connection = new WebSocket(`${server.url.replace('http', 'ws')}/collaboration`);
+  t.after(async () => { connection.terminate(); await server.close(); await rm(directory, { recursive: true, force: true }); });
+  await once(connection, 'open');
+  const string = (value) => Buffer.concat([Buffer.from([value.length]), Buffer.from(value)]);
+  const name = `sd2/v1/${owner.documentId}`;
+  const connected = new Promise((resolve) => { server.collaboration.configuration.extensions.push({ connected: async () => resolve() }); });
+  connection.send(Buffer.concat([string(name), Buffer.from([2, 0]), string(owner.token)]));
+  await connected;
+  const closed = once(connection, 'close');
+  // A stateless message whose one-byte text is not valid UTF-8.
+  connection.send(Buffer.concat([string(name), Buffer.from([5, 1, 0xff])]));
+  assert.equal((await closed)[0], 4403);
   assert.equal((await fetch(`${server.url}/api/health`)).status, 200);
 });
 

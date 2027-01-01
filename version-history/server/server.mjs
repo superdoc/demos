@@ -263,6 +263,10 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
       // ws closes the connection after a protocol error. Without a listener the
       // error is thrown and ends the process for every room.
       connection.on('error', (error) => console.warn(`Closed a WebSocket connection: ${error.message}`));
+      // Hocuspocus closes with the code of whatever error it caught. Node errors
+      // have string codes, which ws rejects by throwing where nothing catches it.
+      const close = connection.close.bind(connection);
+      connection.close = (code, reason) => close(typeof code === 'string' ? 4403 : code, reason);
       provider.handleConnection(connection, request);
     });
   });
