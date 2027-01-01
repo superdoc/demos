@@ -323,6 +323,34 @@ test("visitors remove their own uploads and nothing else", async () => {
 	expect(files.size).toBe(1);
 });
 
+test("the same file is a duplicate only for the visitor who added it", async () => {
+	const add = async (token: string) => {
+		const body = docx();
+		body.set("hash", "same-file");
+		return (await call("POST", "/api/upload", { token, body })).status;
+	};
+	expect(await add(ALICE)).toBe(200);
+	expect(await add(ALICE)).toBe(409);
+	expect(await add(BOB)).toBe(200);
+});
+
+test("a storage failure never leaves a file that nothing will delete", async () => {
+	const contract = await upload(ALICE, "alice-1", "Alice's contract");
+	const fail = async () => {
+		throw new Error("storage is down");
+	};
+	const env = { DOCS_BUCKET: { ...bucket, put: fail, delete: fail } };
+	const path = `/api/documents/${contract}`;
+	await call("DELETE", path, { env }).catch(() => {});
+	// The document is still there, so the visitor or the hourly run can retry.
+	expect((await list(ALICE)).documents).toHaveLength(1);
+	expect((await call("DELETE", path)).status).toBe(200);
+	expect(files.size).toBe(0);
+
+	await call("POST", "/api/upload", { body: docx(), env }).catch(() => {});
+	expect((await pg.sql`SELECT filename FROM documents`).rows).toHaveLength(1);
+});
+
 test("an upload needs a session", async () => {
 	const options = { token: "", body: docx() };
 	expect((await call("POST", "/api/upload", options)).status).toBe(401);

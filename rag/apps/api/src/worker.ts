@@ -226,7 +226,7 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	const docId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 	const r2Key = `docs/${docId}-${file.name}`;
 
-	await r2.upload(r2Key, await file.arrayBuffer());
+	// The row goes first, so the hourly run can find every stored file.
 	await db.insertDocument({
 		id: docId,
 		filename: file.name,
@@ -235,6 +235,7 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 		fileHash,
 		visitorId,
 	});
+	await r2.upload(r2Key, await file.arrayBuffer());
 
 	const ingestUrl = `${env.INGEST_SERVICE_URL}/ingest`;
 	console.log(`[upload] Triggering ingest: ${ingestUrl}`);
@@ -466,11 +467,10 @@ async function handleDeleteDocument(
 		return json({ error: "Sample documents cannot be removed" }, 403);
 	}
 
-	// Delete document + chunks (cascades) from Neon
-	await db.deleteDocuments([id]);
-
-	// Delete file from R2
+	// The file goes first: if that fails, the row remains for another try.
 	await r2.delete(doc.r2Key);
+	// Chunks go with their document.
+	await db.deleteDocuments([id]);
 
 	return json({ deleted: true, id });
 }
