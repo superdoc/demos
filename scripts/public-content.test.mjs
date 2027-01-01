@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 const root = path.resolve(import.meta.dirname, "..");
-const publicRepositories = new Set(["superdoc/demos", "superdoc/docx-editor", "superdoc/ooxml-dev", "superdoc/docfonts", "superdoc/docx-corpus"]);
+const publicRepositories = new Set(["superdoc/demos", "superdoc/docx-editor", "superdoc/ooxml-dev", "superdoc/docfonts", "superdoc/docx-corpus", "superdoc-dev/word-review-demo"]);
 
 // This repository is public. Each rule names content that only makes sense inside the company.
 const rules = [
@@ -34,16 +34,18 @@ test("internal links and personal paths are recognized", () => {
     "https://docs.slack.dev/reference/methods/chat.postMessage/",
     "https://github.com/superdoc/demos.git",
     "https://github.com/superdoc/docx-editor/issues/1",
+    "https://github.com/superdoc-dev/word-review-demo",
     "/home/runner/work/demos",
   ]) assert.deepEqual(findings(text), [], text);
 });
 
 test("tracked files contain no internal links or personal paths", () => {
   // -I skips binary files; the empty pattern matches every line of the rest.
+  // The s flag keeps lines that end in a carriage return.
   const result = spawnSync("git", ["grep", "-I", "-n", "-e", ""], { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   assert.equal(result.status, 0, result.stderr);
   const found = result.stdout.split("\n").flatMap((line) => {
-    const [, file, number, text] = line.match(/^(.*?):(\d+):(.*)$/) ?? [];
+    const [, file, number, text] = line.match(/^(.*?):(\d+):(.*)$/s) ?? [];
     return file ? findings(text).map((finding) => `${file}:${number} ${finding}`) : [];
   });
   assert.deepEqual(found, []);
