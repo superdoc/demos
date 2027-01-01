@@ -6,7 +6,7 @@ Upload `.docx` files, ask questions in natural language, and get answers with ci
 
 ## How it Works
 
-1. **Upload** `.docx` files through the UI
+1. **Upload** `.docx` files through the UI. Each browser sees the sample documents and its own uploads, which are deleted after 24 hours
 2. **Extract** text, comments, and tracked changes using the [SuperDoc SDK](https://docs.superdoc.dev)
 3. **Chunk** each paragraph with its stable node ID, embed with OpenAI
 4. **Store** chunks with embeddings in PostgreSQL + pgvector, files in R2
@@ -87,6 +87,21 @@ bun run dev:ingest
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
+
+### Sample Documents
+
+Documents marked as samples are visible to everyone and cannot be removed from the UI. Add the files in `docs/` through the UI, wait until they are ready, then mark them by ID:
+
+```sql
+SELECT id, filename, status, created_at FROM documents ORDER BY created_at DESC;
+UPDATE documents SET is_sample = true, visitor_id = NULL WHERE id IN (...);
+```
+
+A document sent to `/api/ingest` with `AUTH_TOKEN` is always a sample.
+
+### Upgrade an Existing Database
+
+Run `schema.sql` again before you deploy the Worker. It adds the columns the Worker needs and keeps existing rows. Documents added before this change have no owner, so they stay hidden until you mark them as samples. Nothing deletes them automatically.
 
 ### Sample Questions
 

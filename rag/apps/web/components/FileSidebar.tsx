@@ -11,6 +11,7 @@ type FileEntry = {
 	filename: string;
 	hash?: string;
 	docId?: number;
+	sample?: boolean;
 	status: "ready" | "queued" | "extracting" | "deleting" | "error";
 	detail?: string;
 };
@@ -56,6 +57,7 @@ export function FileSidebar({
 					key: `doc-${d.id}`,
 					filename: d.filename,
 					docId: d.id,
+					sample: d.sample,
 					status:
 						d.status === "ready"
 							? "ready"
@@ -208,6 +210,10 @@ export function FileSidebar({
 					+ Add
 				</button>
 			</div>
+			<p className="file-notice">
+				Only this browser can see files you add. They are deleted after 24
+				hours.
+			</p>
 			<div className="file-list">
 				{entries.length === 0 && (
 					<div className="file-empty">No documents yet</div>
@@ -228,7 +234,7 @@ export function FileSidebar({
 							/>
 							<span className="file-item-label">{entry.filename}</span>
 						</button>
-						{entry.status !== "deleting" && entry.docId && (
+						{entry.status !== "deleting" && entry.docId && !entry.sample && (
 							<button
 								type="button"
 								className="file-item-delete"

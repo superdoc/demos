@@ -8,6 +8,10 @@ binding = "DOCS_BUCKET"
 bucket_name = "rag-demo-docs"
 remote = true
 
+# Delete expired uploads every hour.
+[triggers]
+crons = ["17 * * * *"]
+
 # Anonymous visitors spend the OpenAI and Anthropic keys. Each limit counts
 # requests per minute in one Cloudflare location.
 [[ratelimits]]

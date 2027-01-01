@@ -1,32 +1,48 @@
-import { afterAll, beforeEach, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { PGlite, types } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
+import worker from "./worker";
 
-// The Worker runs its real SQL against an in-process Postgres with pgvector.
-const pg = await PGlite.create({
-	extensions: { vector },
-	// Neon returns BIGINT as a string.
-	parsers: { [types.INT8]: (value: string) => value },
-});
+// The Worker runs its real SQL against an in-process Postgres with pgvector. The
+// Neon driver stays real: its HTTP requests are answered below, values as text.
+const text = (value: unknown) => String(value);
+const INT8_ARRAY = 1016;
+const pg = await PGlite.create({ extensions: { vector } });
 await pg.exec(
 	readFileSync(new URL("../schema.sql", import.meta.url).pathname, "utf8"),
 );
-mock.module("@neondatabase/serverless", () => ({
-	neon:
-		() =>
-		async (strings: TemplateStringsArray, ...values: unknown[]) =>
-			(await pg.sql(strings, ...values)).rows,
-}));
-const { default: worker } = await import("./worker");
+async function answerNeon(body: string) {
+	const { query, params } = JSON.parse(body);
+	const result = await pg.query(query, params, {
+		rowMode: "array",
+		parsers: { [types.INT8]: text, [types.BOOL]: text },
+		serializers: {
+			[types.BOOL]: text,
+			[types.INT4]: text,
+			[types.INT8]: text,
+			[INT8_ARRAY]: text,
+		},
+	});
+	return Response.json({
+		fields: result.fields,
+		rows: result.rows,
+		rowCount: result.rows.length,
+		command: "",
+	});
+}
 
 const TOKEN = "service-token";
+const ALICE = "a".repeat(64);
+const BOB = "b".repeat(64);
 const files = new Map<string, unknown>();
 const bucket = {
 	put: async (key: string, data: unknown) => void files.set(key, data),
 	get: async (key: string) =>
 		files.has(key) ? { body: files.get(key) } : null,
-	delete: async (key: string) => void files.delete(key),
+	delete: async (keys: string | string[]) => {
+		for (const key of [keys].flat()) files.delete(key);
+	},
 };
 const counts = new Map<string, number>();
 const limiter = (limit: number) => ({
@@ -38,7 +54,7 @@ const limiter = (limit: number) => ({
 });
 const configured = {
 	DOCS_BUCKET: bucket,
-	DATABASE_URL: "postgres://test",
+	DATABASE_URL: "postgres://user:password@db.neon.test/docrag",
 	OPENAI_API_KEY: "openai",
 	ANTHROPIC_API_KEY: "anthropic",
 	INGEST_SERVICE_URL: "https://ingest.test",
@@ -48,7 +64,7 @@ const configured = {
 };
 
 const realFetch = globalThis.fetch;
-const outgoing: Array<{ url: string; headers: Headers }> = [];
+const outgoing: Array<{ url: string; body: string; headers: Headers }> = [];
 
 beforeEach(async () => {
 	files.clear();
@@ -56,7 +72,21 @@ beforeEach(async () => {
 	outgoing.length = 0;
 	await pg.exec("TRUNCATE documents CASCADE");
 	globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-		outgoing.push({ url: String(input), headers: new Headers(init?.headers) });
+		const url = String(input);
+		if (url.includes("neon.test")) return answerNeon(String(init?.body));
+		outgoing.push({
+			url,
+			body: String(init?.body),
+			headers: new Headers(init?.headers),
+		});
+		if (url.includes("api.openai.com")) {
+			return Response.json({ data: [{ embedding: Array(1536).fill(0.1) }] });
+		}
+		if (url.endsWith("/v1/messages")) {
+			return Response.json({
+				content: [{ type: "text", text: "Answer [cite:target-alice-1]" }],
+			});
+		}
 		return Response.json({ status: "processing" });
 	}) as typeof fetch;
 });
@@ -69,7 +99,7 @@ function call(
 	method: string,
 	path: string,
 	{
-		token,
+		token = ALICE,
 		body,
 		ip = "203.0.113.1",
 		env = {},
@@ -112,7 +142,7 @@ test("only the service can write documents and chunks", async () => {
 		file: btoa("document"),
 		chunks: [chunk("sample")],
 	});
-	for (const token of [undefined, "wrong"]) {
+	for (const token of ["", "wrong", ALICE]) {
 		for (const path of ["/api/ingest", "/api/ingest/chunks"]) {
 			expect((await call("POST", path, { token, body: ingest })).status).toBe(
 				401,
@@ -120,7 +150,7 @@ test("only the service can write documents and chunks", async () => {
 		}
 	}
 	// A server without a secret accepts nobody, including an empty token.
-	for (const token of [undefined, TOKEN]) {
+	for (const token of ["", TOKEN]) {
 		const env = { AUTH_TOKEN: undefined };
 		expect(
 			(await call("POST", "/api/ingest", { token, body: ingest, env })).status,
@@ -202,4 +232,120 @@ test("long questions and large files are refused before they cost anything", asy
 	expect(declared.bodyUsed).toBe(false);
 	expect(outgoing).toEqual([]);
 	expect(files.size).toBe(0);
+});
+
+async function addSample() {
+	const body = JSON.stringify({
+		filename: "sample.docx",
+		file: btoa("sample"),
+		chunks: [chunk("sample", "Sample text")],
+	});
+	return (await call("POST", "/api/ingest", { token: TOKEN, body })).json();
+}
+
+async function upload(token: string, id: string, content: string) {
+	const added = await call("POST", "/api/upload", { token, body: docx() });
+	const { documentId } = await added.json();
+	const body = JSON.stringify({ documentId, chunks: [chunk(id, content)] });
+	await call("POST", "/api/ingest/chunks", { token: TOKEN, body });
+	return documentId as number;
+}
+
+const list = async (token: string) =>
+	(await call("GET", "/api/documents", { token })).json();
+
+test("a visitor reaches the samples and their own uploads only", async () => {
+	const sample = await addSample();
+	const contract = await upload(ALICE, "alice-1", "Alice's contract");
+
+	expect(await list(ALICE)).toEqual({
+		documents: [
+			{
+				id: String(contract),
+				filename: "contract.docx",
+				status: "ready",
+				sample: false,
+			},
+			{
+				id: String(sample.documentId),
+				filename: "sample.docx",
+				status: "ready",
+				sample: true,
+			},
+		],
+		chunkCount: 2,
+	});
+	for (const token of [BOB, "", "short"]) {
+		const visible = await list(token);
+		expect(visible.chunkCount).toBe(1);
+		expect(visible.documents.map((d: any) => d.filename)).toEqual([
+			"sample.docx",
+		]);
+	}
+
+	const file = `/api/documents/${contract}/file`;
+	expect((await call("GET", file)).status).toBe(200);
+	expect((await call("GET", file, { token: BOB })).status).toBe(404);
+	expect((await call("GET", file, { token: "" })).status).toBe(404);
+	// The ingest service reads the upload to extract it.
+	expect((await call("GET", file, { token: TOKEN })).status).toBe(200);
+});
+
+test("answers use the samples and the visitor's own uploads only", async () => {
+	await addSample();
+	await upload(ALICE, "alice-1", "Alice's contract");
+	const question = JSON.stringify({ question: "What is the fee?" });
+	const prompt = () => outgoing.at(-1)?.body;
+
+	const own = await (
+		await call("POST", "/api/query", { body: question })
+	).json();
+	expect(prompt()).toContain("Alice's contract");
+	expect(own.citations).toHaveLength(1);
+
+	const other = await (
+		await call("POST", "/api/query", { token: BOB, body: question })
+	).json();
+	expect(prompt()).toContain("Sample text");
+	expect(prompt()).not.toContain("Alice's contract");
+	expect(other.citations).toEqual([]);
+});
+
+test("visitors remove their own uploads and nothing else", async () => {
+	const sample = await addSample();
+	const contract = await upload(ALICE, "alice-1", "Alice's contract");
+	const remove = async (id: number, token: string) =>
+		(await call("DELETE", `/api/documents/${id}`, { token })).status;
+	expect(await remove(contract, BOB)).toBe(404);
+	expect(await remove(sample.documentId, ALICE)).toBe(403);
+	expect(files.size).toBe(2);
+	expect(await remove(contract, ALICE)).toBe(200);
+	expect(files.size).toBe(1);
+});
+
+test("an upload needs a session", async () => {
+	const options = { token: "", body: docx() };
+	expect((await call("POST", "/api/upload", options)).status).toBe(401);
+	expect(files.size).toBe(0);
+});
+
+test("uploads disappear after a day and the hourly run deletes them", async () => {
+	await addSample();
+	const old = await upload(ALICE, "alice-1", "Old");
+	await upload(ALICE, "alice-2", "New");
+	await pg.sql`UPDATE documents SET created_at = now() - interval '25 hours' WHERE id = ${old} OR is_sample`;
+	// Documents from before uploads had an owner are hidden, not deleted.
+	await pg.sql`INSERT INTO documents (id, filename, r2_key, created_at) VALUES (1, 'earlier.docx', 'docs/1', now() - interval '90 days')`;
+
+	expect((await call("GET", `/api/documents/${old}/file`)).status).toBe(404);
+	expect((await list(ALICE)).documents).toHaveLength(2);
+
+	await worker.scheduled({} as never, configured as never);
+	const left = await pg.sql`SELECT filename FROM documents ORDER BY filename`;
+	expect(left.rows).toEqual([
+		{ filename: "contract.docx" },
+		{ filename: "earlier.docx" },
+		{ filename: "sample.docx" },
+	]);
+	expect(files.size).toBe(2);
 });

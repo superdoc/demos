@@ -69,6 +69,13 @@ function tooManyRequests(): Response {
 	);
 }
 
+// The browser makes up a random session and keeps it. Only its hash is stored.
+function visitorIdFrom(request: Request): string | null {
+	const session = bearerToken(request);
+	if (!/^[a-f0-9]{64}$/.test(session)) return null;
+	return createHash("sha256").update(session).digest("hex");
+}
+
 const RAG_SYSTEM_PROMPT = `You are a document analysis assistant. Answer based ONLY on the provided document excerpts.
 
 When citing, use [cite:TARGET_ID] with the target_id from the excerpt label.
@@ -77,6 +84,17 @@ If you cannot answer from the context, say so. Be concise.
 Respond in plain text only. No markdown formatting.`;
 
 export default {
+	// Runs every hour, from the cron trigger in wrangler.toml.
+	async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+		const db = createNeonClient(env.DATABASE_URL);
+		const expired = await db.listExpiredUploads(1000);
+		if (expired.length === 0) return;
+		// Files go first: if that fails, the rows remain and the next run retries.
+		await createR2Client(env.DOCS_BUCKET).delete(expired.map((d) => d.r2Key));
+		await db.deleteDocuments(expired.map((d) => d.id));
+		console.log(`[expiry] Deleted ${expired.length} uploads`);
+	},
+
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 
@@ -114,9 +132,10 @@ export default {
 			// GET /api/documents
 			if (url.pathname === "/api/documents" && request.method === "GET") {
 				const db = createNeonClient(env.DATABASE_URL);
+				const visitorId = visitorIdFrom(request);
 				const [docs, chunkCount] = await Promise.all([
-					db.listDocuments(),
-					db.chunkCount(),
+					db.listDocuments(visitorId),
+					db.chunkCount(visitorId),
 				]);
 				const TIMEOUT_MS = 2 * 60 * 1000;
 				const now = Date.now();
@@ -134,6 +153,7 @@ export default {
 						id: d.id,
 						filename: d.filename,
 						status: d.status,
+						sample: d.isSample,
 					})),
 					chunkCount,
 				});
@@ -142,13 +162,13 @@ export default {
 			// DELETE /api/documents/:id
 			const deleteMatch = url.pathname.match(/^\/api\/documents\/(\d+)$/);
 			if (deleteMatch && request.method === "DELETE") {
-				return handleDeleteDocument(Number(deleteMatch[1]), env);
+				return handleDeleteDocument(Number(deleteMatch[1]), request, env);
 			}
 
 			// GET /api/documents/:id/file
 			const fileMatch = url.pathname.match(/^\/api\/documents\/(\d+)\/file$/);
 			if (fileMatch && request.method === "GET") {
-				return handleDocFile(Number(fileMatch[1]), env);
+				return handleDocFile(Number(fileMatch[1]), request, env);
 			}
 
 			return json({ error: "Not found" }, 404);
@@ -163,6 +183,11 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	if (!env.INGEST_SERVICE_URL || !env.AUTH_TOKEN) {
 		console.warn("[upload] Set INGEST_SERVICE_URL and AUTH_TOKEN");
 		return json({ error: "Uploads are turned off on this server" }, 503);
+	}
+
+	const visitorId = visitorIdFrom(request);
+	if (!visitorId) {
+		return json({ error: "Reload the page, then add the file again" }, 401);
 	}
 
 	const tooLarge = () =>
@@ -185,7 +210,7 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	const r2 = createR2Client(env.DOCS_BUCKET);
 
 	if (fileHash) {
-		const existing = await db.findByHash(fileHash);
+		const existing = await db.findByHash(fileHash, visitorId);
 		if (existing) {
 			return json(
 				{
@@ -202,7 +227,14 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
 	const r2Key = `docs/${docId}-${file.name}`;
 
 	await r2.upload(r2Key, await file.arrayBuffer());
-	await db.insertDocument(docId, file.name, r2Key, "processing", fileHash);
+	await db.insertDocument({
+		id: docId,
+		filename: file.name,
+		r2Key,
+		status: "processing",
+		fileHash,
+		visitorId,
+	});
 
 	const ingestUrl = `${env.INGEST_SERVICE_URL}/ingest`;
 	console.log(`[upload] Triggering ingest: ${ingestUrl}`);
@@ -261,7 +293,13 @@ async function handleIngest(request: Request, env: Env): Promise<Response> {
 		await r2.upload(r2Key, fileBuffer.buffer);
 	}
 
-	await db.insertDocument(docId, body.filename, r2Key, "ready");
+	await db.insertDocument({
+		id: docId,
+		filename: body.filename,
+		r2Key,
+		status: "ready",
+		isSample: true,
+	});
 	await db.insertChunks(body.chunks.map((c) => ({ ...c, documentId: docId })));
 
 	return json({
@@ -348,7 +386,7 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 	const queryVector = embedData.data[0].embedding;
 
 	const db = createNeonClient(env.DATABASE_URL);
-	const chunks = await db.searchChunks(queryVector, 8);
+	const chunks = await db.searchChunks(queryVector, visitorIdFrom(request), 8);
 	console.log(`[query] pgvector returned ${chunks.length} chunks`);
 
 	if (chunks.length === 0) {
@@ -414,15 +452,22 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 	return json({ answer, citations });
 }
 
-async function handleDeleteDocument(id: number, env: Env): Promise<Response> {
+async function handleDeleteDocument(
+	id: number,
+	request: Request,
+	env: Env,
+): Promise<Response> {
 	const db = createNeonClient(env.DATABASE_URL);
 	const r2 = createR2Client(env.DOCS_BUCKET);
 
-	const doc = await db.getDocument(id);
+	const doc = await db.getDocument(id, visitorIdFrom(request));
 	if (!doc) return json({ error: "Not found" }, 404);
+	if (doc.isSample) {
+		return json({ error: "Sample documents cannot be removed" }, 403);
+	}
 
 	// Delete document + chunks (cascades) from Neon
-	await db.deleteDocument(id);
+	await db.deleteDocuments([id]);
 
 	// Delete file from R2
 	await r2.delete(doc.r2Key);
@@ -430,9 +475,15 @@ async function handleDeleteDocument(id: number, env: Env): Promise<Response> {
 	return json({ deleted: true, id });
 }
 
-async function handleDocFile(id: number, env: Env): Promise<Response> {
+async function handleDocFile(
+	id: number,
+	request: Request,
+	env: Env,
+): Promise<Response> {
 	const db = createNeonClient(env.DATABASE_URL);
-	const doc = await db.getDocument(id);
+	const doc = isService(request, env)
+		? await db.getDocumentForService(id)
+		: await db.getDocument(id, visitorIdFrom(request));
 	if (!doc) return json({ error: "Not found" }, 404);
 
 	const r2 = createR2Client(env.DOCS_BUCKET);

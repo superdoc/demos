@@ -28,7 +28,7 @@ const docragTheme = createTheme({
 	},
 });
 
-import { type Citation, getDocumentFileUrl } from "../lib/api";
+import { type Citation, fetchDocumentFile } from "../lib/api";
 
 type Props = {
 	documentId: number | null;
@@ -46,8 +46,7 @@ export function DocumentViewer({ documentId, citation, filename }: Props) {
 	useEffect(() => {
 		if (!documentId || documentId === fetchedDocId) return;
 
-		fetch(getDocumentFileUrl(documentId))
-			.then((r) => r.arrayBuffer())
+		fetchDocumentFile(documentId)
 			.then((buf) => {
 				const file = new File([buf], filename ?? "document.docx", {
 					type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

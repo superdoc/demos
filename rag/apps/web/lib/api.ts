@@ -1,3 +1,5 @@
+import { sessionHeaders } from "./session";
+
 export type Citation = {
 	index: number;
 	blockId: string;
@@ -24,6 +26,7 @@ export type DocumentInfo = {
 	id: number;
 	filename: string;
 	status: string;
+	sample: boolean;
 };
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
@@ -33,6 +36,7 @@ export async function ingestDocument(file: File): Promise<IngestResult> {
 	fd.append("file", file);
 	const res = await fetch(`${API_BASE}/api/upload`, {
 		method: "POST",
+		headers: sessionHeaders,
 		body: fd,
 	});
 	if (!res.ok) {
@@ -45,7 +49,7 @@ export async function ingestDocument(file: File): Promise<IngestResult> {
 export async function queryDocuments(question: string): Promise<QueryResult> {
 	const res = await fetch(`${API_BASE}/api/query`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", ...sessionHeaders },
 		body: JSON.stringify({ question }),
 	});
 	if (!res.ok) {
@@ -58,6 +62,7 @@ export async function queryDocuments(question: string): Promise<QueryResult> {
 export async function deleteDocument(id: number): Promise<void> {
 	const res = await fetch(`${API_BASE}/api/documents/${id}`, {
 		method: "DELETE",
+		headers: sessionHeaders,
 	});
 	if (!res.ok) {
 		const body = await res.json().catch(() => ({}));
@@ -71,10 +76,17 @@ export type DocumentsResponse = {
 };
 
 export async function listDocuments(): Promise<DocumentsResponse> {
-	const res = await fetch(`${API_BASE}/api/documents`);
+	const res = await fetch(`${API_BASE}/api/documents`, {
+		headers: sessionHeaders,
+	});
 	if (!res.ok) return { documents: [], chunkCount: 0 };
 	return res.json();
 }
 
-export const getDocumentFileUrl = (id: number) =>
-	`${API_BASE}/api/documents/${id}/file`;
+export async function fetchDocumentFile(id: number): Promise<ArrayBuffer> {
+	const res = await fetch(`${API_BASE}/api/documents/${id}/file`, {
+		headers: sessionHeaders,
+	});
+	if (!res.ok) throw new Error(`Download failed (${res.status})`);
+	return res.arrayBuffer();
+}

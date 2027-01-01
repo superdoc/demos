@@ -137,6 +137,13 @@ body {
 	letter-spacing: 0.04em;
 	color: var(--text-3);
 }
+.file-notice {
+	margin: 0;
+	padding: 10px 14px 4px;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--text-2);
+}
 .file-list {
 	flex: 1;
 	overflow-y: auto;

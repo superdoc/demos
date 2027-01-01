@@ -11,7 +11,7 @@ export function createR2Client(bucket: R2Bucket) {
 			return bucket.get(key);
 		},
 
-		async delete(key: string): Promise<void> {
+		async delete(key: string | string[]): Promise<void> {
 			await bucket.delete(key);
 		},
 
