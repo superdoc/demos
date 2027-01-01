@@ -101,7 +101,11 @@ A document sent to `/api/ingest` with `AUTH_TOKEN` is always a sample.
 
 ### Upgrade an Existing Database
 
-Run `schema.sql` again before you deploy the Worker. It adds the columns the Worker needs and keeps existing rows. Documents added before this change have no owner, so they stay hidden until you mark them as samples. Nothing deletes them automatically.
+Before you deploy the Worker:
+
+1. Update the ingest service. Earlier versions download files without `AUTH_TOKEN`, which the Worker now refuses.
+2. Run `schema.sql` again. It adds the columns the Worker needs and keeps existing rows.
+3. Mark the sample documents as shown above. Documents added before this change have no owner, so the others stay hidden. Nothing deletes them automatically.
 
 ### Sample Questions
 
