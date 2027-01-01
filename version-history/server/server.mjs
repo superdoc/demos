@@ -259,7 +259,12 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     const room = url.searchParams.get('room');
     if (snapshot && (!uuid.test(snapshot) || !validId.test(room ?? ''))) return socket.destroy();
     const provider = snapshot ? previewServer(room, snapshot) : collaboration;
-    websocket.handleUpgrade(request, socket, head, (connection) => provider.handleConnection(connection, request));
+    websocket.handleUpgrade(request, socket, head, (connection) => {
+      // ws closes the connection after a protocol error. Without a listener the
+      // error is thrown and ends the process for every room.
+      connection.on('error', (error) => console.warn(`Closed a WebSocket connection: ${error.message}`));
+      provider.handleConnection(connection, request);
+    });
   });
 
   return {

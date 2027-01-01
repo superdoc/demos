@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Doc, Text, Map as YMap, encodeStateAsUpdate, encodeStateVector } from 'yjs';
@@ -133,6 +135,21 @@ async function initialize(server, room, owner) {
   assert.equal(response.status, 200);
   await connection.disconnect();
 }
+
+test('an invalid WebSocket frame closes only its own connection', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-frame-'));
+  const server = await start(directory);
+  const socket = net.connect(server.server.address().port, '127.0.0.1');
+  t.after(async () => { socket.destroy(); await server.close(); await rm(directory, { recursive: true, force: true }); });
+  socket.write(['GET /collaboration HTTP/1.1', 'Host: localhost', 'Connection: Upgrade', 'Upgrade: websocket',
+    'Sec-WebSocket-Version: 13', `Sec-WebSocket-Key: ${Buffer.alloc(16).toString('base64')}`, '', ''].join('\r\n'));
+  assert.match(String((await once(socket, 'data'))[0]), /^HTTP\/1\.1 101 /);
+  const closed = once(socket, 'close');
+  socket.on('data', () => {});
+  socket.write(Buffer.from([0xff, 0x80, 0, 0, 0, 0]));
+  await closed;
+  assert.equal((await fetch(`${server.url}/api/health`)).status, 200);
+});
 
 test('one initializer owns a room; other users join only after initialization', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'version-collab-'));
