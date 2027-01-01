@@ -76,11 +76,11 @@ is mocked and does not send synthetic activity to production.
 
 ## Every future published demo and example
 
-Josh's November 15 direction applies to every future demo and example, including public customer follow-ups and launches outside this gallery. Before readiness, record the stable resource ID, canonical public destination, developer task, meaningful action and expected result, native social/video metrics where relevant, reporting coverage and collection start date. Reuse the existing bounded GA4 transport, Growth Analytics and weekly metrics publisher.
+Before a demo or example is ready, record its stable resource ID, canonical public destination, developer task, meaningful action and expected result, and the date collection starts. Reuse the existing bounded GA4 transport.
 
 For a gallery addition, CI executes the real adapter against every `demos.json` route and requires its stable ID plus default collection and saved-refusal behavior. A new manifest entry with no registered tracking fails the existing release tests. Update the adapter, isolated homepage frame allowlist and Growth labels/queries together, add actual readiness/success/failure callbacks and verify production ingestion after the normal reviewed releases. Never add a generic arbitrary-event or arbitrary-URL escape hatch to make coverage pass.
 
-For a new public host or standalone example, prepare the same coverage through its owning repository and normal review before posting. A local quickstart or downloaded source example must remain free of analytics by default. Native video views, link clicks, example downloads and successful interactive actions are different measures. Unsupported platform metrics remain explicitly unavailable, never zero or invented. Do not alter old posts, customer links or private rooms to manufacture attribution. Follow the existing content worker's [future demo measurement standard](https://github.com/superdoc/sales-engine/blob/main/docs/demo-analytics.md#future-demos-and-examples).
+A new public host or standalone example needs the same coverage before it is announced. A local quickstart or downloaded source example must remain free of analytics by default. Native video views, link clicks, example downloads and successful interactive actions are different measures. Report unsupported platform metrics as unavailable, never as zero or an estimate.
 
 ## Visible demo UI
 

@@ -11,13 +11,13 @@ const options = { needs: success, demos, version: "2.25.0", dryRun: false, runUr
 const botToken = "xoxb-test-secret";
 const channelId = "C123DEMOS";
 const triggerEnv = { GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "superdoc/demos", GITHUB_REF_NAME: "main", GITHUB_ACTOR: "maintainer" };
-const pullRequest = { number: 93, title: "Collab quickstart integration", head: { ref: "simba-integration" }, base: { ref: "main" } };
+const pullRequest = { number: 93, title: "Collab quickstart integration", head: { ref: "quickstart-integration" }, base: { ref: "main" } };
 
 test("PR notifications identify the linked PR, branches, and triggering action", () => {
   const trigger = describeTrigger({ env: { ...triggerEnv, GITHUB_EVENT_NAME: "pull_request" }, event: { action: "synchronize", pull_request: pullRequest } });
   const { text } = buildNotification({ ...options, dryRun: true, trigger });
   assert.match(text, /Trigger: PR testing — <https:\/\/github.com\/superdoc\/demos\/pull\/93\|PR #93: Collab quickstart integration>/);
-  assert.match(text, /simba-integration → main; synchronize/);
+  assert.match(text, /quickstart-integration → main; synchronize/);
   assert.doesNotMatch(text, /Latest stable release check|Trigger: PR merge/);
 });
 
@@ -207,7 +207,7 @@ test("bot delivery validates configuration before contacting Slack", async () =>
   const fetchImpl = () => assert.fail("Invalid configuration must not contact Slack");
   await assert.rejects(sendNotification({ channelId, message: {}, fetchImpl }), /SLACK_BOT_TOKEN is not configured/);
   await assert.rejects(sendNotification({ botToken, message: {}, fetchImpl }), /SLACK_CHANNEL_ID is not configured/);
-  for (const invalidId of ["#int-demo-gallery", "https://example.com", "C123\n", "D123"]) {
+  for (const invalidId of ["#channel-name", "https://example.com", "C123\n", "D123"]) {
     await assert.rejects(sendNotification({ botToken, channelId: invalidId, message: {}, fetchImpl }), /Invalid SLACK_CHANNEL_ID/);
   }
 });

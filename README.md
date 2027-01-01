@@ -192,31 +192,11 @@ node --test scripts/check-superdoc-release.test.mjs
 
 ## Deployment notifications
 
-The release workflow sends success and failure notifications to `#int-demo-gallery`
-as the bot for Slack app **A0CGRCN48M9**, using
+The release workflow sends success and failure notifications to Slack with
 [`chat.postMessage`](https://docs.slack.dev/reference/methods/chat.postMessage/).
-CI calls Slack directly; a running Bolt app or Slack CLI login is not required.
-
-Configure the existing app in [Slack App Settings](https://api.slack.com/apps/A0CGRCN48M9):
-
-1. Under **OAuth & Permissions**, add the **chat:write** bot token scope.
-2. Install or reinstall the app into workspace **T03MZHFGSDB** to grant that scope.
-3. Add the app to **#int-demo-gallery** using the channel's **Integrations → Add apps** menu.
-4. Copy the **Bot User OAuth Token** (`xoxb-…`) into the GitHub repository secret:
-
-   ```bash
-   gh secret set SLACK_BOT_TOKEN --repo superdoc/demos
-   ```
-
-   Paste it at the prompt. Use the bot token, not a CLI login token or app-level token.
-5. Open **#int-demo-gallery** channel details and copy its **Channel ID**. Save it
-   as the GitHub Actions repository variable (replace the example ID):
-
-   ```bash
-   gh variable set SLACK_CHANNEL_ID --repo superdoc/demos --body 'C_YOUR_CHANNEL_ID'
-   ```
-
-The former `GOOGLE_CHAT_WEBHOOK_URL` and `SLACK_WEBHOOK_URL` secrets are not used.
+It needs the `SLACK_BOT_TOKEN` repository secret, a bot token with the `chat:write`
+scope, and the `SLACK_CHANNEL_ID` repository variable, the ID of a channel the bot
+has joined.
 
 Each message includes the SuperDoc version, failed stages when applicable, a
 workflow-log link, and all demo titles and production links from `demos.json`.

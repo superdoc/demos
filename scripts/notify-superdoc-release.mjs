@@ -85,7 +85,7 @@ export function buildNotification({ needs, demos, version, dryRun, simulatedFail
 
 export async function sendNotification({ botToken, channelId, message, fetchImpl = fetch, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
   if (!botToken) throw new Error("SLACK_BOT_TOKEN is not configured");
-  if (!channelId) throw new Error("SLACK_CHANNEL_ID is not configured (use the ID of #int-demo-gallery)");
+  if (!channelId) throw new Error("SLACK_CHANNEL_ID is not configured (use the channel's ID)");
   if (!/^[CG][A-Z0-9]+$/.test(channelId)) throw new Error("Invalid SLACK_CHANNEL_ID; use a Slack channel ID");
   for (let attempt = 0; attempt < 3; attempt++) {
     let response;

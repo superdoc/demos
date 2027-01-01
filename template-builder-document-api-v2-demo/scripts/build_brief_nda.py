@@ -6,7 +6,6 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BLANK = Path("/Users/mattconndev/Documents/Development/orbit/superdoc/public/shared/common/data/blank.docx")
 OUTPUT = ROOT / "public" / "brief-nda.docx"
 
 
@@ -78,7 +77,7 @@ def build_body():
 
 
 def main():
-    with ZipFile(BLANK, "r") as zin:
+    with ZipFile(OUTPUT, "r") as zin:
         entries = {name: zin.read(name) for name in zin.namelist()}
     xml = entries["word/document.xml"].decode("utf-8")
     sect = re.search(r'<w:sectPr\b[\s\S]*?</w:sectPr>', xml).group(0)
