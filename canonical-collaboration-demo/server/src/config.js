@@ -12,6 +12,7 @@ const defaultClientOrigins = [
 ];
 
 export const config = Object.freeze({
+  host: process.env.COLLABORATION_HOST ?? '0.0.0.0',
   port: Number(process.env.PORT ?? 8000),
   publicOrigin: process.env.PUBLIC_ORIGIN ?? 'http://localhost:8000',
   documentRoot: path.resolve(process.env.DOCUMENT_ROOT ?? path.join(serverRoot, '..', 'data')),

@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The browser bundle calls the API at localhost, so the stack only works from this machine.
+const localHost = '127.0.0.1';
 const validLogServices = new Set(['all', 'api', 'rooms', 'worker', 'agent', 'documentservice', 'collab', 'client', 'dev']);
 
 function parseLogServices(arguments_) {
@@ -36,6 +38,7 @@ function loadEnvironment() {
   }
   return {
     ...environment,
+    COLLABORATION_HOST: localHost,
     PORT: '8000',
     PUBLIC_ORIGIN: 'http://localhost:8000',
     DOCUMENT_ROOT: path.join(root, 'data'),
@@ -63,16 +66,26 @@ if (agentMode === 'on' && !environment.OPENAI_API_KEY) {
 environment.VITE_COLLABORATION_AGENT ??= agentMode;
 environment.VITE_COLLABORATION_AGENT_AVAILABLE = agentMode;
 
+const { OPENAI_API_KEY, COLLABORATION_AUTH_SECRET, ...clientEnvironment } = environment;
+
 const services = [
   {
     name: 'server',
     command: process.execPath,
     args: ['src/server.js'],
     cwd: path.join(root, 'server'),
+    env: environment,
     showOutput: [...logServices].some((service) => service !== 'client' && service !== 'dev') || logServices.has('all'),
   },
   ...(clientMode === 'on'
-    ? [{ name: 'client', command: 'npm', args: ['run', 'dev'], cwd: path.join(root, 'client'), showOutput: logs('client') }]
+    ? [{
+      name: 'client',
+      command: 'npm',
+      args: ['run', 'dev', '--', '--host', localHost],
+      cwd: path.join(root, 'client'),
+      env: clientEnvironment,
+      showOutput: logs('client'),
+    }]
     : []),
 ];
 const processes = [];
@@ -91,7 +104,7 @@ function stop(exitCode = 0) {
 for (const service of services) {
   const child = spawn(service.command, service.args, {
     cwd: service.cwd,
-    env: environment,
+    env: service.env,
     stdio: ['inherit', service.showOutput ? 'inherit' : 'ignore', 'inherit'],
   });
   processes.push(child);

@@ -27,6 +27,7 @@ function loadCollaborationEnvironment() {
   if (!environment.OPENAI_API_KEY) throw new Error("Add OPENAI_API_KEY to canonical-collaboration-demo/.env.");
   return {
     ...environment,
+    COLLABORATION_HOST: "127.0.0.1",
     PORT: "8000",
     PUBLIC_ORIGIN: "http://localhost:8000",
     DOCUMENT_ROOT: path.join(collaborationRoot, "data"),

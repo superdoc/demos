@@ -151,7 +151,7 @@ make dev LOG=documentservice
 
 `--log` accepts `all`, `api`, `rooms`, `worker`, `agent`, `documentservice`, `collab`, `client`, or `dev`. Use commas for multiple selections, such as `--log api,collab`. The `worker` selection refers to agent-job lifecycle logs; `documentservice` refers to SDK document operations.
 
-The first run installs the Node dependencies. Open [http://localhost:15173](http://localhost:15173). Press Ctrl-C once to stop both processes. The `.env` file is ignored by Git.
+The first run installs the Node dependencies. Open [http://localhost:15173](http://localhost:15173). The client and the API accept connections from this computer only. Press Ctrl-C once to stop both processes. The `.env` file is ignored by Git.
 
 ## Use the browser application
 
@@ -273,6 +273,7 @@ Document content travels through Hocuspocus. The browser posts to the room statu
 | `COLLABORATION_AUTH` | `none` | Set to `example-token` to require signed WebSocket credentials. This gates the WebSocket but is not application login: the demo token endpoint trusts its submitted user ID. |
 | `COLLABORATION_AUTH_SECRET` | none | JWT signing secret of at least 32 characters; required for `example-token` auth. |
 | `COLLABORATION_STORAGE` | `memory` | Use `file` to persist binary Yjs room state across room expiry and process restarts. |
+| `COLLABORATION_HOST` | `0.0.0.0` | Address the API listens on when run on its own, as in a hosted deployment. `make dev` and the gallery launcher always use `127.0.0.1`. |
 | `COLLABORATION_STORAGE_DIR` | `./data/collaboration-rooms` | Persistent binary Yjs room-state directory. |
 | `COLLABORATION_DOCX` | `off` | Set to `autosave` to write DOCX snapshots after the idle debounce. |
 | `COLLABORATION_DOCX_DIR` | `./data/collaboration-docx` | Latest autosaved DOCX directory. |
