@@ -44,8 +44,14 @@ async function readJson(file, fallback) {
 
 async function atomicWrite(file, bytes) {
   const temporary = `${file}.${randomUUID()}.tmp`;
-  await writeFile(temporary, bytes);
-  await rename(temporary, file);
+  try {
+    await writeFile(temporary, bytes);
+    await rename(temporary, file);
+  } catch (error) {
+    // A full disk would otherwise keep a partial file for every failed write.
+    await rm(temporary, { force: true });
+    throw error;
+  }
 }
 
 async function body(request, limit) {
@@ -104,19 +110,18 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
     return next;
   }
 
-  function count(key, limit) {
-    const opened = (openedSessions.get(key) ?? 0) + 1;
-    openedSessions.set(key, opened);
-    return opened <= limit;
-  }
-
   function mayOpenSession(request) {
     const address = (behindProxy && request.headers['x-real-ip']) || request.socket.remoteAddress;
     if (loopback.check(address, isIPv6(address) ? 'ipv6' : 'ipv4')) return true;
     // Callers can invent this header, so it only ever narrows the address limit.
     const visitor = request.headers['x-demo-visitor-ip'];
-    return count(network(address), limits.addressSessions)
-      && (!visitor || count(`${network(address)} ${network(visitor)}`, limits.visitorSessions));
+    const counters = [[network(address), limits.addressSessions]];
+    if (visitor) counters.push([`${network(address)} ${network(visitor)}`, limits.visitorSessions]);
+    // Refused sessions are not counted, so one visitor cannot use up the limit
+    // of everyone who shares the address.
+    if (counters.some(([key, limit]) => (openedSessions.get(key) ?? 0) >= limit)) return false;
+    for (const [key] of counters) openedSessions.set(key, (openedSessions.get(key) ?? 0) + 1);
+    return true;
   }
 
   async function requireSpace(room, incoming) {
@@ -179,7 +184,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
     // Leave a directory alone when something other than a room is in it.
     if (files.length && !files.some((name) => roomFiles.has(name))) return false;
     const since = Date.now() - limits.roomIdleMs;
-    return mtimeMs <= since && !isOpen(id) && !(rooms.get(id)?.usedAt > since);
+    return mtimeMs <= since && !isOpen(id) && !loadingRooms.has(id) && !(rooms.get(id)?.usedAt > since);
   }
 
   async function cleanUp() {
@@ -267,15 +272,15 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
         if (!uuid.test(input.clientId ?? '') || typeof input.name !== 'string' || !input.name.trim()) {
           return json(400, { error: 'A client ID and display name are required' });
         }
-        const room = await roomFor(id);
         // Reserve exactly one initializer. Other browsers wait for its native
         // collaboration-ready signal; they never race to create the same room.
-        if (!room.ready && room.initializer && room.initializer !== input.clientId) {
-          return json(202, { status: 'initializing' });
-        }
-        if (!mayOpenSession(request)) {
+        const mustWait = (room) => room && !room.ready && room.initializer && room.initializer !== input.clientId;
+        // Waiting does not count as a new session, and a refused one loads nothing.
+        if (!mustWait(rooms.get(id)) && !mayOpenSession(request)) {
           return json(429, { error: 'Too many new sessions. Wait ten minutes, then try again.' });
         }
+        const room = await roomFor(id);
+        if (mustWait(room)) return json(202, { status: 'initializing' });
         if (!room.ready) room.initializer = input.clientId;
         else await utimes(room.directory, new Date(), new Date());
         const token = randomUUID();
@@ -317,7 +322,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
             if (!existing || (record.provenance === 'authored' && existing.provenance !== 'authored')) known.set(record.id, record);
           }
           const records = [...known.values()];
-          await requireSpace(room, JSON.stringify(items).length);
+          await requireSpace(room, Buffer.byteLength(JSON.stringify(items)));
           await writeRoomFile(room, 'changes.json', JSON.stringify(records));
           room.records = records;
         });
@@ -354,8 +359,9 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
           if (room.versions.length >= limits.roomVersions) {
             throw Object.assign(new Error(`This document already has ${limits.roomVersions} versions, the most this demo keeps.`), { status: 507 });
           }
-          await requireSpace(room, bytes.length + (state?.length ?? 0));
           const records = checkpoint ? intervalRecords(room.records, checkpoint, room.versions[0]) : [];
+          const changes = JSON.stringify(records);
+          await requireSpace(room, bytes.length + (state?.length ?? 0) + Buffer.byteLength(changes));
           const entry = { id: idempotencyId, number: (room.versions[0]?.number ?? 0) + 1,
             createdAt: new Date().toISOString(), createdBy: session.user, bytes: bytes.length,
             ...(checkpoint ? { revision: checkpoint.revision, cursor: checkpoint.cursor, stateVector: checkpoint.stateVector, changeCount: records.length } : {}) };
@@ -363,7 +369,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data'), 
           await writeRoomFile(room, `${entry.id}.docx`, bytes);
           if (checkpoint) {
             await writeRoomFile(room, `${entry.id}.yjs`, state);
-            await writeRoomFile(room, `${entry.id}.changes.json`, JSON.stringify(records));
+            await writeRoomFile(room, `${entry.id}.changes.json`, changes);
           }
           await writeRoomFile(room, 'versions.json', JSON.stringify(versions));
           room.versions = versions;

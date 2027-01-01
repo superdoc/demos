@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open as openFile, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -327,6 +327,41 @@ test('cleanup deletes rooms nobody uses and keeps the others', async (t) => {
   assert.equal((await (await session(server, 'idle', 'Alice')).json()).mode, 'create');
 });
 
+test('cleanup keeps an idle room that someone is opening', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-opening-'));
+  const room = path.join(directory, 'opening');
+  const hour = 60 * 60 * 1000;
+  const server = await start(directory, { limits: { roomIdleMs: hour } });
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  await mkdir(room);
+  await writeFile(path.join(room, 'room.json'), JSON.stringify({ ready: true }));
+  // Reading a pipe waits for its writer, which keeps the room loading.
+  assert.equal(spawnSync('mkfifo', [path.join(room, 'changes.json')]).status, 0);
+  const records = await openFile(path.join(room, 'changes.json'), 'r+');
+  await utimes(room, new Date(Date.now() - 2 * hour), new Date(Date.now() - 2 * hour));
+  const received = once(server.server, 'request');
+  const opening = session(server, 'opening', 'Alice');
+  await received;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await server.cleanUp();
+  await records.write('[]');
+  await records.close();
+  assert.equal((await opening).status, 200);
+  assert.deepEqual((await readdir(room)).sort(), ['changes.json', 'room.json']);
+});
+
+test('a failed write leaves no temporary file behind', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-failed-write-'));
+  const server = await start(directory);
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const owner = await (await session(server, 'room', 'Alice')).json();
+  await initialize(server, 'room', owner);
+  await mkdir(path.join(directory, 'room/changes.json'));
+  const response = await fetch(`${server.url}/api/rooms/room/changes`, { method: 'POST', headers: authorization(owner), body: '[]' });
+  assert.equal(response.status, 500);
+  assert.deepEqual((await readdir(path.join(directory, 'room'))).filter((name) => name.endsWith('.tmp')), []);
+});
+
 test('a room stops accepting versions at its limits and keeps what it has', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'version-limits-'));
   const bytes = await readFile(new URL('../public/document.docx', import.meta.url));
@@ -357,7 +392,8 @@ test('new sessions are limited per visitor and per address', async (t) => {
   })).status;
   const gallery = '2001:db8:1::1';
   assert.deepEqual([await open(gallery, '203.0.113.1'), await open(gallery, '203.0.113.1'), await open(gallery, '203.0.113.1')], [200, 200, 429]);
-  assert.equal(await open(gallery, '203.0.113.2'), 200);
+  // The refused session does not use up the limit that other visitors share.
+  assert.deepEqual([await open(gallery, '203.0.113.2'), await open(gallery, '203.0.113.2')], [200, 200]);
   assert.equal(await open('2001:db8:1:0:5::2', '203.0.113.3'), 429);
   assert.equal(await open('198.51.100.1'), 200);
   await server.cleanUp();
