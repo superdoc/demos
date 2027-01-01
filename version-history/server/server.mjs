@@ -12,6 +12,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const validId = /^[a-zA-Z0-9_-]{1,80}$/;
 const uuid = /^[a-f0-9-]{36}$/i;
+const maximumSessions = 10_000;
+const maximumUnauthenticatedBytes = 1024 * 1024;
 
 async function readJson(file, fallback) {
   try { return JSON.parse(await readFile(file, 'utf8')); }
@@ -37,9 +39,25 @@ async function body(request, limit) {
 
 export function createBackend({ dataDirectory = path.join(root, 'server/data') } = {}) {
   const rooms = new Map();
+  const loadingRooms = new Map();
   const sessions = new Map();
   const roomWrites = new Map();
   const previews = new Map();
+  const authenticatedRequests = new WeakSet();
+
+  function addSession(session) {
+    sessions.set(session.token, session);
+    // The map is ordered by last use, so this drops the longest idle session.
+    if (sessions.size > maximumSessions) sessions.delete(sessions.keys().next().value);
+  }
+
+  function sessionFor(token, roomId) {
+    const session = sessions.get(token);
+    if (session?.roomId !== roomId) return null;
+    sessions.delete(token);
+    sessions.set(token, session);
+    return session;
+  }
 
   function enqueue(id, task) {
     const next = (roomWrites.get(id) ?? Promise.resolve()).catch(() => {}).then(task);
@@ -47,18 +65,27 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     return next;
   }
 
-  function roomFor(id) {
+  // Loading a room only reads. Its directory is created by the first write, so
+  // opening a session costs no storage.
+  async function roomFor(id) {
     if (!validId.test(id)) throw Object.assign(new Error('Invalid room ID'), { status: 400 });
-    if (!rooms.has(id)) rooms.set(id, (async () => {
+    if (rooms.has(id)) return rooms.get(id);
+    if (!loadingRooms.has(id)) loadingRooms.set(id, (async () => {
       const directory = path.join(dataDirectory, id);
-      await mkdir(directory, { recursive: true });
       const metadata = await readJson(path.join(directory, 'room.json'), { ready: false });
       const versions = await readJson(path.join(directory, 'versions.json'), []);
       const records = await readJson(path.join(directory, 'changes.json'), []);
-      return { id, directory, documentId: `version-history-${id}`, ready: metadata.ready,
+      const room = { id, directory, documentId: `version-history-${id}`, ready: metadata.ready,
         initializer: null, versions, records };
-    })());
-    return rooms.get(id);
+      rooms.set(id, room);
+      return room;
+    })().finally(() => loadingRooms.delete(id)));
+    return loadingRooms.get(id);
+  }
+
+  async function writeRoomFile(room, name, bytes) {
+    await mkdir(room.directory, { recursive: true });
+    await atomicWrite(path.join(room.directory, name), bytes);
   }
 
   function roomIdFromDocument(name) {
@@ -71,13 +98,13 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     quiet: true,
     debounce: 500,
     maxDebounce: 2000,
-    async onAuthenticate({ token, documentName }) {
+    async onAuthenticate({ token, documentName, request }) {
       const id = roomIdFromDocument(documentName);
-      const session = sessions.get(token);
+      const session = sessionFor(token, id);
+      if (!session) throw new Error('Access denied');
       const room = await roomFor(id);
-      if (!session || session.roomId !== id || (!room.ready && session.clientId !== room.initializer)) {
-        throw new Error('Access denied');
-      }
+      if (!room.ready && session.clientId !== room.initializer) throw new Error('Access denied');
+      authenticatedRequests.add(request);
       return { userId: session.user.id };
     },
     async onLoadDocument({ documentName, document }) {
@@ -89,7 +116,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     async onStoreDocument({ documentName, document }) {
       const room = await roomFor(roomIdFromDocument(documentName));
       const bytes = encodeStateAsUpdate(document);
-      await enqueue(room.id, () => atomicWrite(path.join(room.directory, 'room.yjs'), bytes));
+      await enqueue(room.id, () => writeRoomFile(room, 'room.yjs', bytes));
     },
   });
 
@@ -113,7 +140,6 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
         return response.end(content);
       }
       const [, id, action, versionId, resource] = route;
-      const room = await roomFor(id);
       if (action === 'session' && request.method === 'POST') {
         let input;
         try { input = JSON.parse(await body(request, 4096)); }
@@ -121,6 +147,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
         if (!uuid.test(input.clientId ?? '') || typeof input.name !== 'string' || !input.name.trim()) {
           return json(400, { error: 'A client ID and display name are required' });
         }
+        const room = await roomFor(id);
         // Reserve exactly one initializer. Other browsers wait for its native
         // collaboration-ready signal; they never race to create the same room.
         if (!room.ready && room.initializer && room.initializer !== input.clientId) {
@@ -130,13 +157,14 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
         const token = randomUUID();
         const user = { id: input.clientId, name: input.name.trim().slice(0, 80), email: `${input.clientId}@demo.local` };
         const session = { token, roomId: id, clientId: input.clientId, user };
-        sessions.set(token, session);
+        addSession(session);
         return json(200, { roomId: id, documentId: room.documentId, token, user,
           mode: room.ready ? 'join' : 'create' });
       }
       const token = request.headers.authorization?.replace(/^Bearer /, '');
-      const session = sessions.get(token);
-      if (!session || session.roomId !== id) return json(401, { error: 'Invalid room session' });
+      const session = sessionFor(token, id);
+      if (!session) return json(401, { error: 'Invalid room session' });
+      const room = await roomFor(id);
       if (action === 'ready' && request.method === 'POST') {
         if (!room.ready) {
           if (room.initializer !== session.clientId) return json(403, { error: 'Not the room initializer' });
@@ -145,8 +173,8 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
           if (!document || document.getMap('content').size === 0) return json(409, { error: 'Room is not initialized' });
           const bytes = encodeStateAsUpdate(document);
           await enqueue(id, async () => {
-            await atomicWrite(path.join(room.directory, 'room.yjs'), bytes);
-            await atomicWrite(path.join(room.directory, 'room.json'), JSON.stringify({ ready: true }));
+            await writeRoomFile(room, 'room.yjs', bytes);
+            await writeRoomFile(room, 'room.json', JSON.stringify({ ready: true }));
             room.ready = true;
           });
         }
@@ -164,7 +192,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
             if (!existing || (record.provenance === 'authored' && existing.provenance !== 'authored')) known.set(record.id, record);
           }
           const records = [...known.values()];
-          await atomicWrite(path.join(room.directory, 'changes.json'), JSON.stringify(records));
+          await writeRoomFile(room, 'changes.json', JSON.stringify(records));
           room.records = records;
         });
         return json(200, { stored: items.length });
@@ -202,12 +230,12 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
             createdAt: new Date().toISOString(), createdBy: session.user, bytes: bytes.length,
             ...(checkpoint ? { revision: checkpoint.revision, cursor: checkpoint.cursor, stateVector: checkpoint.stateVector, changeCount: records.length } : {}) };
           const versions = [entry, ...room.versions];
-          await atomicWrite(path.join(room.directory, `${entry.id}.docx`), bytes);
+          await writeRoomFile(room, `${entry.id}.docx`, bytes);
           if (checkpoint) {
-            await atomicWrite(path.join(room.directory, `${entry.id}.yjs`), state);
-            await atomicWrite(path.join(room.directory, `${entry.id}.changes.json`), JSON.stringify(records));
+            await writeRoomFile(room, `${entry.id}.yjs`, state);
+            await writeRoomFile(room, `${entry.id}.changes.json`, JSON.stringify(records));
           }
-          await atomicWrite(path.join(room.directory, 'versions.json'), JSON.stringify(versions));
+          await writeRoomFile(room, 'versions.json', JSON.stringify(versions));
           room.versions = versions;
           return entry;
         });
@@ -233,22 +261,28 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     // Native shard IDs include the document identity. Keep that identity while
     // isolating each immutable checkpoint in its own read-only server instance.
     const key = `${roomId}:${versionId}`;
-    if (!previews.has(key)) previews.set(key, new Hocuspocus({
-      quiet: true,
-      async onAuthenticate({ token, documentName, connection }) {
-        const session = sessions.get(token);
-        const room = await roomFor(roomId);
-        if (!session || session.roomId !== roomId || roomIdFromDocument(documentName) !== roomId
-          || !room.versions.some((version) => version.id === versionId && version.stateVector)) throw new Error('Access denied');
-        connection.readOnly = true;
-        return { userId: session.user.id };
-      },
-      async onLoadDocument({ document }) {
-        const room = await roomFor(roomId);
-        applyUpdate(document, await readFile(path.join(room.directory, `${versionId}.yjs`)));
-        return document;
-      },
-    }));
+    if (!previews.has(key)) {
+      const provider = new Hocuspocus({
+        quiet: true,
+        async onAuthenticate({ token, documentName, connection, request }) {
+          const session = sessionFor(token, roomId);
+          if (!session || roomIdFromDocument(documentName) !== roomId) throw new Error('Access denied');
+          authenticatedRequests.add(request);
+          connection.readOnly = true;
+          return { userId: session.user.id };
+        },
+        async onLoadDocument({ document }) {
+          const room = await roomFor(roomId);
+          applyUpdate(document, await readFile(path.join(room.directory, `${versionId}.yjs`)));
+          return document;
+        },
+      });
+      previews.set(key, { provider, connections: 0, async release() {
+        if (--this.connections > 0) return;
+        previews.delete(key);
+        await provider.destroy();
+      } });
+    }
     return previews.get(key);
   }
   const websocket = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 * 1024 });
@@ -256,9 +290,12 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     if (!request.url?.startsWith('/collaboration')) return socket.destroy();
     const url = new URL(request.url, 'http://localhost');
     const snapshot = url.searchParams.get('snapshot');
-    const room = url.searchParams.get('room');
-    if (snapshot && (!uuid.test(snapshot) || !validId.test(room ?? ''))) return socket.destroy();
-    const provider = snapshot ? previewServer(room, snapshot) : collaboration;
+    const roomId = url.searchParams.get('room');
+    // A room is loaded only for someone with a session, so an unknown room or
+    // version cannot allocate a preview server.
+    if (snapshot && !rooms.get(roomId)?.versions.some((version) => version.id === snapshot && version.stateVector)) {
+      return socket.destroy();
+    }
     websocket.handleUpgrade(request, socket, head, (connection) => {
       // ws closes the connection after a protocol error. Without a listener the
       // error is thrown and ends the process for every room.
@@ -267,7 +304,19 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
       // have string codes, which ws rejects by throwing where nothing catches it.
       const close = connection.close.bind(connection);
       connection.close = (code, reason) => close(typeof code === 'string' ? 4403 : code, reason);
-      provider.handleConnection(connection, request);
+      // Hocuspocus queues messages until the token is accepted, and each one
+      // costs memory beyond its own length.
+      let unauthenticatedBytes = 0;
+      connection.on('message', (data) => {
+        if (authenticatedRequests.has(request)) return;
+        unauthenticatedBytes += data.length + 1024;
+        if (unauthenticatedBytes > maximumUnauthenticatedBytes) connection.terminate();
+      });
+      if (!snapshot) return collaboration.handleConnection(connection, request);
+      const preview = previewServer(roomId, snapshot);
+      preview.connections++;
+      connection.once('close', () => preview.release().catch((error) => console.error(error)));
+      preview.provider.handleConnection(connection, request);
     });
   });
 
@@ -276,7 +325,7 @@ export function createBackend({ dataDirectory = path.join(root, 'server/data') }
     collaboration,
     async close() {
       await collaboration.destroy();
-      await Promise.all([...previews.values()].map((preview) => preview.destroy()));
+      await Promise.all([...previews.values()].map(({ provider }) => provider.destroy()));
       await Promise.allSettled(roomWrites.values());
       websocket.close();
       await new Promise((resolve) => server.close(resolve));

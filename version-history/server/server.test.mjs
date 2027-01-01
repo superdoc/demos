@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -169,6 +169,53 @@ test('an undecodable collaboration message closes only its own connection', asyn
   connection.send(Buffer.concat([string(name), Buffer.from([5, 1, 0xff])]));
   assert.equal((await closed)[0], 4403);
   assert.equal((await fetch(`${server.url}/api/health`)).status, 200);
+});
+
+test('requests without a session and sessions without edits use no storage', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-storage-'));
+  const server = await start(directory);
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  assert.equal((await fetch(`${server.url}/api/rooms/unknown/versions`)).status, 401);
+  assert.equal((await session(server, 'bad', '')).status, 400);
+  assert.equal((await session(server, 'opened', 'Alice')).status, 200);
+  assert.deepEqual(await readdir(directory), []);
+});
+
+test('snapshot connections need a saved version in a room that is open', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-snapshot-'));
+  const server = await start(directory);
+  const fixture = changesFixture();
+  t.after(async () => { fixture.doc.destroy(); await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const owner = await (await session(server, 'shared', 'Alice')).json();
+  await initialize(server, 'shared', owner);
+  const form = new FormData();
+  form.set('document', new Blob([await readFile(new URL('../public/document.docx', import.meta.url))]), 'document.docx');
+  form.set('checkpoint', JSON.stringify(fixture.checkpoint(null)));
+  const id = randomUUID();
+  assert.equal((await fetch(`${server.url}/api/rooms/shared/versions`, {
+    method: 'POST', headers: { ...authorization(owner), 'X-Version-Id': id }, body: form,
+  })).status, 201);
+  const opens = (room, snapshot) => new Promise((resolve) => {
+    const socket = new WebSocket(`${server.url.replace('http', 'ws')}/collaboration?room=${room}&snapshot=${snapshot}`);
+    socket.on('open', () => { socket.close(); resolve(true); });
+    socket.on('error', () => resolve(false));
+  });
+  assert.equal(await opens('shared', id), true);
+  assert.equal(await opens('shared', randomUUID()), false);
+  assert.equal(await opens('unknown', id), false);
+});
+
+test('a connection that never presents a session is closed when it sends too much', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'version-unauthenticated-'));
+  const server = await start(directory);
+  t.after(async () => { await server.close(); await rm(directory, { recursive: true, force: true }); });
+  const socket = new WebSocket(`${server.url.replace('http', 'ws')}/collaboration`);
+  await once(socket, 'open');
+  const closed = once(socket, 'close', { signal: AbortSignal.timeout(5000) });
+  const name = Buffer.from('sd2/v1/version-history-shared');
+  const message = Buffer.concat([Buffer.from([name.length]), name, Buffer.from([0]), Buffer.alloc(2 * 1024 * 1024)]);
+  socket.send(message);
+  await closed;
 });
 
 test('one initializer owns a room; other users join only after initialization', async (t) => {
