@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createNeonClient } from "./cf/neon";
 import { createR2Client } from "./cf/r2";
+import { formatExcerpts, resolveCitations } from "./citations";
 
 interface Env {
 	DOCS_BUCKET: R2Bucket;
@@ -23,8 +24,8 @@ function json(data: unknown, status = 200): Response {
 
 const RAG_SYSTEM_PROMPT = `You are a document analysis assistant. Answer based ONLY on the provided document excerpts.
 
-When citing, use [cite:TARGET_ID] with the target_id from the excerpt label.
-Each excerpt has a target_id that points to the exact element (paragraph, table row, comment, or tracked change).
+When citing, use [cite:EXCERPT_ID] with the excerpt_id from the excerpt label.
+Each excerpt is one element of a document (paragraph, table row, comment, or tracked change).
 If you cannot answer from the context, say so. Be concise.
 Respond in plain text only. No markdown formatting.`;
 
@@ -289,13 +290,6 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 		return json({ answer: "No relevant content found.", citations: [] });
 	}
 
-	const context = chunks
-		.map(
-			(c) =>
-				`[target_id: ${c.targetId}] (${c.contextType}, ${c.targetType}, from: ${c.filename})\n${c.content}`,
-		)
-		.join("\n\n---\n\n");
-
 	const anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 	const response = await anthropic.messages.create({
 		model: "claude-sonnet-4-6",
@@ -304,7 +298,7 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 		messages: [
 			{
 				role: "user",
-				content: `Document excerpts:\n\n${context}\n\n---\n\nQuestion: ${question}`,
+				content: `Document excerpts:\n\n${formatExcerpts(chunks)}\n\n---\n\nQuestion: ${question}`,
 			},
 		],
 	});
@@ -312,40 +306,7 @@ async function handleQuery(request: Request, env: Env): Promise<Response> {
 	const rawAnswer =
 		response.content[0].type === "text" ? response.content[0].text : "";
 
-	const seen = new Map<string, any>();
-	const citations: any[] = [];
-
-	for (const match of rawAnswer.matchAll(/\[cite:([^\]]+)\]/g)) {
-		const targetId = match[1];
-		if (seen.has(targetId)) continue;
-		const chunk = chunks.find((c) => c.targetId === targetId);
-		if (!chunk) continue;
-		let meta: Record<string, unknown> = {};
-		try {
-			if (chunk.metadata) meta = JSON.parse(chunk.metadata);
-		} catch {}
-
-		const citation = {
-			index: citations.length + 1,
-			blockId: chunk.blockId,
-			targetId: chunk.targetId,
-			targetType: chunk.targetType,
-			documentId: chunk.documentId,
-			filename: chunk.filename,
-			snippet: chunk.content.slice(0, 120),
-			contextType: chunk.contextType,
-			anchoredText: meta.anchoredText,
-		};
-		seen.set(targetId, citation);
-		citations.push(citation);
-	}
-
-	const answer = rawAnswer.replace(/\[cite:([^\]]+)\]/g, (_, targetId) => {
-		const c = seen.get(targetId);
-		return c ? `[${c.index}]` : "";
-	});
-
-	return json({ answer, citations });
+	return json(resolveCitations(rawAnswer, chunks));
 }
 
 async function handleDeleteDocument(id: number, env: Env): Promise<Response> {
