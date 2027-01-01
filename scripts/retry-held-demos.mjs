@@ -18,7 +18,7 @@ export async function retryHeldDemos({ root, version, run = runCommand }) {
   const { demos, exceptions } = await readVersionPolicy(root);
   const results = [];
   for (const [directory, exception] of exceptions) {
-    if (!stableVersion(exception.version) || compareVersions(version, exception.version) <= 0) continue;
+    if (exception.channel || !stableVersion(exception.version) || compareVersions(version, exception.version) <= 0) continue;
     const cwd = path.join(root, directory);
     const manager = existsSync(path.join(cwd, "pnpm-lock.yaml")) ? "pnpm" : "npm";
     const manifestPath = path.join(cwd, "package.json");
@@ -28,6 +28,11 @@ export async function retryHeldDemos({ root, version, run = runCommand }) {
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     if (!run(manager, manager === "pnpm" ? ["install", "--no-frozen-lockfile"] : ["install"], cwd)) {
       throw new Error(`${exception.id}: could not install superdoc ${version}`);
+    }
+    // The demo's own Playwright decides the browser build. A missing browser would look like a failing suite.
+    const browser = ["playwright", "install", "--with-deps", "chromium"];
+    if (!run(manager, manager === "pnpm" ? ["exec", ...browser] : ["exec", "--", ...browser], cwd)) {
+      throw new Error(`${exception.id}: could not install Chromium`);
     }
     const passed = run(manager, ["run", "build"], cwd) && run(manager, ["run", "test:browser"], cwd);
     const { title } = demos.find((demo) => demo.packageDirectory === directory);

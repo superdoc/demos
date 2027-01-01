@@ -26,6 +26,7 @@ test("held demos are tested on the newer version and report whether the hold is 
     fixed: { version: "2.29.0", reason: "Waiting for a fix" },
     broken: { version: "2.29.0", reason: "Waiting for a fix" },
     preview: { version: "2.45.0-next.1", channel: "next", reason: "Follows prereleases" },
+    advancing: { version: "2.43.0", channel: "next", reason: "Updated by the release itself" },
     current: { version: "2.44.0", reason: "Already on this version" },
   });
   const calls = [];
@@ -38,13 +39,15 @@ test("held demos are tested on the newer version and report whether the hold is 
     { title: "Demo broken", held: "2.29.0", passed: false },
   ]);
   assert.deepEqual(calls, ["fixed", "broken"].flatMap((id) => [
-    `${id} pnpm install --no-frozen-lockfile`, `${id} pnpm run build`, `${id} pnpm run test:browser`,
+    `${id} pnpm install --no-frozen-lockfile`, `${id} pnpm exec playwright install --with-deps chromium`,
+    `${id} pnpm run build`, `${id} pnpm run test:browser`,
   ]));
   assert.equal(JSON.parse(await readFile(path.join(root, "fixed/package.json"), "utf8")).dependencies.superdoc, "2.44.0");
 });
 
-test("a version that cannot be installed is an error, not a failed retry", async (t) => {
+test("a version or browser that cannot be installed is an error, not a failed retry", async (t) => {
   const root = await fixture(t, { held: { version: "2.29.0", reason: "Waiting for a fix" } });
   await assert.rejects(retryHeldDemos({ root, version: "2.44.0", run: () => false }), /could not install superdoc 2\.44\.0/);
+  await assert.rejects(retryHeldDemos({ root, version: "2.44.0", run: (_, args) => !args.includes("playwright") }), /could not install Chromium/);
   await assert.rejects(retryHeldDemos({ root, version: "latest" }), /exact stable/);
 });

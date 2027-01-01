@@ -140,9 +140,9 @@ Custom Word Editor is temporarily held on 2.29.0 because 2.30.0 fails tracked
 formatting in untouched imported content controls. The other demos use the shared
 stable version. Each gallery card shows its own SuperDoc version, while the header
 shows the shared latest version. Each new stable release retries held demos on that
-version, and the release notification says when one passes. Once the editor browser suite passes on a newer
-stable release, update its dependency and lockfile and remove
-`superdocVersionException` to restore normal checks/updates.
+version, and the release notification says when one passes. Once the editor browser
+suite passes on a newer stable release, update its dependency and lockfile and
+remove `superdocVersionException` to restore normal checks/updates.
 
 ### Release workflow
 
