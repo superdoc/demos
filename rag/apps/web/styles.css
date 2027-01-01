@@ -244,8 +244,10 @@ body {
 }
 .file-item--error {
 	opacity: 1;
+	flex-wrap: wrap;
 }
 .file-item--error .file-item-progress {
+	flex-basis: 100%;
 	color: var(--deletion);
 }
 .file-item--error .file-item-delete {

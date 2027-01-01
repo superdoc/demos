@@ -46,11 +46,8 @@ export function FileSidebar({
 		setDocuments(resp.documents);
 		setChunkCount(resp.chunkCount);
 		setEntries((prev) => {
-			const uploading = prev.filter(
-				(e) =>
-					e.status === "queued" &&
-					!resp.documents.some((d) => d.id === e.docId),
-			);
+			// The API does not know these yet, or refused them.
+			const uploading = prev.filter((e) => !e.docId);
 			const deleting = prev.filter((e) => e.status === "deleting");
 			const deletingIds = new Set(deleting.map((e) => e.docId));
 			const fromApi: FileEntry[] = resp.documents
@@ -121,7 +118,12 @@ export function FileSidebar({
 		if (docxFiles.length === 0) return;
 
 		const hashes = await Promise.all(docxFiles.map((f) => fileHash(f)));
-		const existingHashes = new Set(entries.map((e) => e.hash).filter(Boolean));
+		const existingHashes = new Set(
+			entries
+				.filter((e) => e.status !== "error")
+				.map((e) => e.hash)
+				.filter(Boolean),
+		);
 		const jobs: { file: File; key: string; hash: string }[] = [];
 
 		for (let i = 0; i < docxFiles.length; i++) {
@@ -136,8 +138,10 @@ export function FileSidebar({
 
 		if (jobs.length === 0) return;
 
+		const isRetried = (entry: FileEntry) =>
+			entry.status === "error" && jobs.some((j) => j.hash === entry.hash);
 		setEntries((prev) => [
-			...prev,
+			...prev.filter((e) => !isRetried(e)),
 			...jobs.map((j) => ({
 				key: j.key,
 				filename: j.file.name,
