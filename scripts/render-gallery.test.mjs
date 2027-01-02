@@ -36,6 +36,8 @@ test('gallery keeps exempt demos visible while deriving its shared version from 
   assert.match(html, /SuperDoc v2\.29\.0/);
   assert.match(html, /<h2>history<\/h2>/);
   assert.match(html, /href="\/history\/"/);
+  assert.match(html, /href="https:\/\/viclaw\.superdoc\.dev\/" aria-label="Open Redline Desk demo"/);
+  assert.match(html, /href="https:\/\/github\.com\/superdoc-dev\/word-review-demo"/);
   assert.match(html, /class="site-version">SuperDoc v2\.29\.0/);
   assert.doesNotMatch(html, /class="card-version"/);
 });
@@ -52,6 +54,7 @@ test('local gallery includes remote and legacy unversioned cards without card ve
   assert.match(html, /class="site-version">SuperDoc v2\.29\.0/);
   assert.match(html, /<h2>second<\/h2>/);
   assert.match(html, /<h2>history<\/h2>/);
+  assert.doesNotMatch(html, /https:\/\/viclaw\.superdoc\.dev/);
   assert.doesNotMatch(html, /class="card-version"/);
 });
 

@@ -8,7 +8,7 @@ function fixture({pathname='/custom-word-editor/',consent=true,host='demos.super
  const window={document,superdocAnalyticsOptOut:optOut,location:{hostname:host,pathname,search,hash,origin:'https://'+host,href:'https://'+host+pathname+search+hash,reload:()=>reloads++},navigator:{doNotTrack:dnt,globalPrivacyControl:gpc},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},addEventListener:(k,f)=>{listeners[k]=f;}};
  vm.runInNewContext(code,{window,document,URL,URLSearchParams,Date,Set,Map,setTimeout,clearTimeout});
  if(scripts[0])listeners.message?.({origin:'https://www.superdoc.dev',source:scripts[0].contentWindow,data:{channel:'superdoc-demo-analytics-v1',type:'ready'}});
- return {window,scripts,nodes,created,events:()=>events,emit:(detail)=>listeners['superdoc:demo']?.({detail}),documentOrigin:detail=>listeners['superdoc:demo-document-origin']?.({detail}),withdraw:()=>{storage.set('superdoc_cookie_preferences',JSON.stringify({version:1,savedAt:Date.now(),analytics:false}));listeners.storage({key:'superdoc_cookie_preferences'});return reloads;}};
+ return {window,scripts,nodes,created,events:()=>events,click:href=>listeners['d:click']?.({isTrusted:true,target:{closest:tag=>tag==='a'?{href}:null}}),emit:(detail)=>listeners['superdoc:demo']?.({detail}),documentOrigin:detail=>listeners['superdoc:demo-document-origin']?.({detail}),withdraw:()=>{storage.set('superdoc_cookie_preferences',JSON.stringify({version:1,savedAt:Date.now(),analytics:false}));listeners.storage({key:'superdoc_cookie_preferences'});return reloads;}};
 }
 test('production events are bounded and deduplicated, without private caller properties',()=>{const f=fixture();f.emit({action:'task_succeeded',capability:'review',prompt:'secret',room:'secret'});f.emit({action:'task_succeeded',capability:'review'});f.emit({action:'arbitrary',capability:'review'});assert.equal(f.scripts.length,1);assert.equal(f.events().filter(x=>x[2].action==='task_succeeded').length,1);assert.ok(!JSON.stringify(f.events()).includes('secret'));assert.equal(f.events()[0][2].page,'custom-word-editor');assert.equal(f.window.gtag,undefined);});
 for(const opts of [{consent:false},{consent:false,consentAgeDays:200},{optOut:true},{dnt:'1'},{gpc:true},{host:'preview.pages.dev'},{search:'?room=private'},{hash:'#token'},{search:'?demo_entry=private'}])test('no provider or events for '+JSON.stringify(opts),()=>{const f=fixture(opts);f.emit({action:'task_succeeded',capability:'document'});assert.equal(f.scripts.length,0);assert.equal(f.events().length,0);});
@@ -17,6 +17,20 @@ test('task failures and successful operations remain distinct',()=>{const f=fixt
 
 // A manifest addition must exercise the real adapter, not silently install an inert script.
 const manifest=JSON.parse(await readFile(new URL('../demos.json',import.meta.url),'utf8'));
+const hosted=JSON.parse(await readFile(new URL('../hosted-demos.json',import.meta.url),'utf8'));
+for(const demo of hosted){
+ test(`hosted manifest demo ${demo.id} measures a bounded gallery selection`,()=>{
+  const gallery=fixture({pathname:'/'});
+  gallery.click(demo.liveDemoUri+'?room=private');
+  assert.equal(gallery.events().some(e=>e[2].example_id===demo.id),false);
+  gallery.click(demo.liveDemoUri);
+  assert(gallery.events().some(e=>e[2].action==='selected'&&e[2].example_id===demo.id));
+  gallery.emit({action:'task_succeeded',capability:'review',example:demo.id});
+  assert.equal(gallery.events().some(e=>e[2].action==='task_succeeded'&&e[2].example_id===demo.id),false);
+  const declined=fixture({pathname:'/',consent:false});declined.click(demo.liveDemoUri);
+  assert.equal(declined.events().length,0);
+ });
+}
 for(const demo of manifest){
  test(`published manifest demo ${demo.id} has bounded measurement coverage`,()=>{
   const f=fixture({pathname:demo.liveDemoUri});
