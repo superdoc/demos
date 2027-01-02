@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "superdoc": "2.44.0",
+    "superdoc": "2.44.1",
     "vue": "^3.4.0"
   },
   "devDependencies": {
